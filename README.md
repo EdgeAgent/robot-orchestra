@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/banner.png" alt="Robot Orchestra — the floating head that puts your agents to work" width="100%" />
+</p>
+
 # Robot Orchestra
 
 <p align="center">
@@ -12,6 +16,8 @@
   <img alt="Windows 10 and 11 · x64" src="https://img.shields.io/badge/Windows-10%20%2F%2011%20%C2%B7%20x64-3978f6?style=flat-square&logo=windows" />
   <a href="https://www.npmjs.com/package/robot-heads"><img alt="npm package" src="https://img.shields.io/npm/v/robot-heads?style=flat-square&color=cb3837" /></a>
   <a href="https://github.com/EdgeAgent/robot-orchestra/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/EdgeAgent/robot-orchestra?style=flat-square&color=f4bd50" /></a>
+  <img alt="Tests: 256 passing" src="https://img.shields.io/badge/tests-256%20passing-brightgreen?style=flat-square" />
+  <img alt="Version 2.1.0" src="https://img.shields.io/badge/version-2.1.0-blue?style=flat-square" />
 </p>
 
 <p align="center">
