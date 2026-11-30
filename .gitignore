@@ -36,3 +36,6 @@ apps/desktop/native-host/obj/
 apps/desktop/native-host-publish/
 apps/desktop/node_modules/
 apps/desktop/release/
+
+# Jarvis core: python bytecode from the vendored package
+apps/desktop/jarvis-core/**/__pycache__/

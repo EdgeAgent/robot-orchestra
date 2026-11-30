@@ -34,6 +34,7 @@
     "test:plans": "node test/plans-api.test.cjs",
     "test:bench": "node --test test/bench.test.cjs",
     "test:jarvis-parity": "node --test test/jarvis-parity.test.cjs",
+    "test:jarvis-core": "node --test test/jarvis-core.test.cjs",
     "test:head-level": "node --test test/head-level-feed.test.cjs"
   },
   "devDependencies": {
@@ -89,6 +90,10 @@
       {
         "from": "voice-server",
         "to": "voice-server"
+      },
+      {
+        "from": "jarvis-core",
+        "to": "jarvis-core"
       },
       {
         "from": "../../site/dist",

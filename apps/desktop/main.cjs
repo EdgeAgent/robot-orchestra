@@ -49,6 +49,8 @@ const {
 } = require("./voice-control.cjs");
 const { createVoiceServerLauncher } = require("./voice-server-launcher.cjs");
 const { createPhoneBridge } = require("./phone-bridge.cjs");
+const crypto = require("node:crypto");
+const { createJarvisCoreLauncher, isJarvisGateId } = require("./jarvis-core.cjs");
 const { createUpdater } = require("./updater.cjs");
 const { createApprovalRegistry } = require("./approvals.cjs");
 const { createSandboxHost } = require("./sandbox-host.cjs");
@@ -541,11 +543,47 @@ function buildHeadMessages(task, history) {
  * diverted to the wiring so they stop at the approval gate — they are
  * never handed to a chat model as if they were small talk.
  */
-async function processConversationTurn(rawText) {
+async function processConversationTurn(rawText, opts) {
   const text = String(rawText || "").trim().slice(0, 12000);
   if (!text) return { ok: false, error: "Nothing to process.", transcript: "" };
   const wiring = initVoiceWiring();
   const history = companionMessages.filter((m) => ["user", "assistant"].includes(m.role)).slice(-18);
+  // Jarvis core first pass (2026-11-30): the actual Jarvis Brain owns
+  // the turns it routes deterministically — scheduling from speech,
+  // memory store/recall, capability work orders, and its repeat-back
+  // confirmations (ownership is structural, decided inside the core;
+  // see jarvis-core/jarvis_host.py). When the Brain doesn't own the
+  // utterance — or the core isn't running — the orchestra turn below
+  // runs exactly as before. Two guards: a pending voice-wiring
+  // approval keeps its yes/no (it belongs to the wiring), and the
+  // executor bridge calls this with skipJarvis so a Jarvis plan
+  // executing through the orchestra can never re-enter the core.
+  if (!(opts && opts.skipJarvis) && !wiring.pendingApproval && jarvisCoreLauncher().status().ready) {
+    const jarvisReply = await jarvisCoreLauncher().say(text);
+    if (jarvisReply && jarvisReply.ownedByJarvis) {
+      addCompanionMessage("user", text);
+      addCompanionMessage("assistant", jarvisReply.speech);
+      void refreshJarvisGateCache();
+      broadcastVoiceState();
+      return {
+        ok: true,
+        transcript: text,
+        reply: jarvisReply.speech,
+        headState: wiring.headState,
+        routed: null,
+        needsApproval: Boolean(jarvisReply.awaitingConfirmation || jarvisReply.gateActionId),
+        delegated: Boolean(jarvisReply.plan),
+        screen: null,
+        route: "jarvis-core",
+        jarvis: {
+          gateActionId: jarvisReply.gateActionId,
+          panel: jarvisReply.panel,
+          plan: jarvisReply.plan,
+          awaitingConfirmation: jarvisReply.awaitingConfirmation,
+        },
+      };
+    }
+  }
   // Spoken lists lose their punctuation in STT; repair the job form
   // for routing/composition only — the conversation keeps the raw
   // transcript exactly as heard.
@@ -687,6 +725,57 @@ async function stopVoiceServer() {
     return null;
   }
 }
+// Jarvis core (2026-11-30, Kevin's order: "I want that Jarvis inside
+// the fucking robot orchestra"): the actual Jarvis build — the
+// vendored `jarvis` Python package (Brain/Gate/Scheduler/Memory) —
+// runs as an app-owned sidecar (jarvis-core.cjs + jarvis-core/
+// jarvis_host.py) and drives the head's conversation through
+// processConversationTurn's first pass. TaskPlans the Brain produces
+// execute back through this app's own machinery via the token-guarded
+// /api/jarvis/execute bridge below. Starting the core starts no mic.
+let jarvisCore = null;
+const jarvisExecToken = crypto.randomBytes(24).toString("hex");
+function jarvisCoreLauncher() {
+  if (!jarvisCore) {
+    jarvisCore = createJarvisCoreLauncher({
+      stateDir: path.join(app.getPath("userData"), "jarvis-state"),
+      wakeWord: (() => { try { return loadVoiceConfig().wakeWord; } catch { return null; } })(),
+      execUrl: `http://127.0.0.1:${PORT}/api/jarvis/execute`,
+      execToken: jarvisExecToken,
+    });
+  }
+  return jarvisCore;
+}
+async function startJarvisCore() {
+  try {
+    return await jarvisCoreLauncher().start();
+  } catch (err) {
+    return { running: false, ready: false, lastError: String(err.message || err), logs: [] };
+  }
+}
+async function stopJarvisCore() {
+  if (!jarvisCore) return null;
+  try {
+    return await jarvisCore.stop();
+  } catch {
+    return null;
+  }
+}
+// The phone bridge's gate list is synchronous; Jarvis gate actions
+// are fetched async into this cache (refreshed on every gate-surface
+// read, throttled, and after every Jarvis turn/decision).
+let jarvisGateCache = [];
+let jarvisGateCacheAt = 0;
+async function refreshJarvisGateCache() {
+  const core = jarvisCoreLauncher();
+  jarvisGateCache = core.status().ready ? await core.gatePending() : [];
+  jarvisGateCacheAt = Date.now();
+  return jarvisGateCache;
+}
+function jarvisGatePendingCached() {
+  if (Date.now() - jarvisGateCacheAt > 3000) void refreshJarvisGateCache();
+  return jarvisGateCache;
+}
 // V2: one conversation session per app run. Runs delegated from the
 // head conversation carry this id as their parent_run_id (P3).
 const companionSessionId = `session-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -726,12 +815,22 @@ const phoneBridge = createPhoneBridge({
     return {
       speech: turn.reply || "",
       awaitingConfirmation: Boolean(turn.needsApproval),
-      gateActionId: null,
-      panel: null,
+      // Jarvis core (2026-11-30): the real gate id + panel from the
+      // Jarvis Brain when it owned the turn — these were hard-coded
+      // null in the parity build; they are not any more.
+      gateActionId: turn.jarvis ? turn.jarvis.gateActionId : null,
+      panel: turn.jarvis ? turn.jarvis.panel : null,
     };
   },
-  listPending: () => approvalRegistry.pending(),
+  listPending: () => [...approvalRegistry.pending(), ...jarvisGatePendingCached()],
   approve: async (id) => {
+    if (isJarvisGateId(String(id || ""))) {
+      const done = await jarvisCoreLauncher().approveGate(String(id));
+      void refreshJarvisGateCache();
+      addCompanionMessage("assistant", `Approved from the phone and running: ${done.title} — ${done.result || "done"}.`);
+      broadcastVoiceState();
+      return { id: done.id, title: done.title };
+    }
     const record = approvalRegistry.decide(String(id || ""), "accept");
     if (!record) throw new Error("No pending approval with that id (already decided or expired).");
     const { body } = await executeRunsJob(record.job, {
@@ -746,6 +845,13 @@ const phoneBridge = createPhoneBridge({
     return { id: record.id, title: record.instruction || record.job };
   },
   reject: async (id) => {
+    if (isJarvisGateId(String(id || ""))) {
+      const dropped = await jarvisCoreLauncher().rejectGate(String(id));
+      void refreshJarvisGateCache();
+      addCompanionMessage("assistant", "Approval declined from the phone — dropped a Jarvis action. Nothing ran.");
+      broadcastVoiceState();
+      return { id: dropped.id };
+    }
     const record = approvalRegistry.decide(String(id || ""), "decline");
     if (!record) throw new Error("No pending approval with that id (already decided or expired).");
     addCompanionMessage("assistant", `Approval declined from the phone — dropped: ${record.instruction || record.job}. Nothing ran.`);
@@ -782,6 +888,9 @@ function broadcastVoiceState() {
     screens: voiceWiring.listScreens(),
     lastSummon,
     pendingPlanApprovals: approvalRegistry.pending().length,
+    jarvisCore: jarvisCore
+      ? { ready: jarvisCore.status().ready, pendingGate: jarvisGateCache.length }
+      : { ready: false, pendingGate: 0 },
     sessionId: companionSessionId,
   };
   for (const window of [companionWindow, dashboardWindow]) {
@@ -2105,10 +2214,45 @@ function startServer() {
       // from the job text, so this is the same plan, approved).
       // Decline/expiry discards it; nothing executes either way
       // without an explicit Accept.
-      if (url.pathname === "/api/approvals" && req.method === "GET")
-        return json(res, 200, { approvals: approvalRegistry.list(), pending: approvalRegistry.pending() });
+      if (url.pathname === "/api/approvals" && req.method === "GET") {
+        // Jarvis gate actions ride the same surface as plan approvals
+        // (same record shape) — one queue for Kevin's tap, whichever
+        // brain proposed the action.
+        const jarvisApprovals = (await refreshJarvisGateCache()).map((a) => ({
+          id: a.id, kind: "jarvis", job: a.title, instruction: a.detail || a.title,
+          route: "jarvis-core", items: 0, effectiveBudget: null, estimatedCalls: null,
+          model: null, parentRunId: null, status: "pending",
+          createdAt: null, expiresAt: null, decision: null, resultSummary: null,
+        }));
+        return json(res, 200, {
+          approvals: [...approvalRegistry.list(), ...jarvisApprovals],
+          pending: [...approvalRegistry.pending(), ...jarvisApprovals],
+        });
+      }
       if (url.pathname === "/api/approvals/decide" && req.method === "POST") {
         const data = await readJson(req);
+        // A Jarvis gate action is decided through the real Gate: its
+        // effect is the executor bridge back into this app, so an
+        // Accept here runs the plan on RO's machinery — the same tap,
+        // the same discipline, no second queue.
+        if (isJarvisGateId(String(data.id || ""))) {
+          try {
+            if (data.decision === "accept") {
+              const done = await jarvisCoreLauncher().approveGate(String(data.id));
+              void refreshJarvisGateCache();
+              addCompanionMessage("assistant", `Approved and running: ${done.title} — ${done.result || "done"}.`);
+              broadcastVoiceState();
+              return json(res, 200, { approval: { id: done.id, status: "executed" }, ran: true, summary: { status: "executed" } });
+            }
+            const dropped = await jarvisCoreLauncher().rejectGate(String(data.id));
+            void refreshJarvisGateCache();
+            addCompanionMessage("assistant", "Approval declined — dropped a Jarvis action. Nothing ran.");
+            broadcastVoiceState();
+            return json(res, 200, { approval: { id: dropped.id, status: "rejected" }, ran: false });
+          } catch (err) {
+            return json(res, 409, { error: String(err.message || err) });
+          }
+        }
         const decision = data.decision === "accept" ? "accept" : "decline";
         const record = approvalRegistry.decide(String(data.id || ""), decision);
         if (!record)
@@ -2140,6 +2284,23 @@ function startServer() {
         const data = req.method === "POST" ? await readJson(req) : {};
         const result = await phoneBridge.handle(req.method, route, data, req.headers);
         return json(res, result.status, result.json);
+      }
+      // Jarvis core (2026-11-30): status for the UI, and the executor
+      // bridge the core calls back into when a TaskPlan executes.
+      // The bridge is token-guarded — only the core process this app
+      // spawned knows the per-boot token — and it runs the ORCHESTRA
+      // turn (skipJarvis), so a plan executing can never re-enter the
+      // core that is waiting on it.
+      if (url.pathname === "/api/jarvis/status" && req.method === "GET")
+        return json(res, 200, { jarvisCore: jarvisCoreLauncher().status() });
+      if (url.pathname === "/api/jarvis/execute" && req.method === "POST") {
+        if (req.headers["x-ro-jarvis-token"] !== jarvisExecToken)
+          return json(res, 403, { error: "jarvis executor bridge: bad token" });
+        const data = await readJson(req);
+        const title = String(data.title || "").trim();
+        if (!title) return json(res, 400, { error: "jarvis executor bridge: empty plan title" });
+        const turn = await processConversationTurn(title, { skipJarvis: true });
+        return json(res, 200, { result: turn.reply || "the Orchestra side ran it (no summary returned)" });
       }
       // Auto-updater status/check (2026-11-29). In dev this reports
       // unavailable — it never fakes a check.
@@ -2477,6 +2638,10 @@ function registerDesktopControls() {
 }
 app.whenReady().then(() => {
   startServer();
+  // The Jarvis core starts with the app (best-effort, unawaited — a
+  // core that can't start reports itself honestly via /api/jarvis/
+  // status and conversation falls back to the orchestra turn).
+  void startJarvisCore();
   brainTimer = setInterval(() => {
     void runBrainPulse({ reason: "idle" });
   }, 60_000);
@@ -2497,4 +2662,6 @@ app.on("before-quit", () => {
   server?.close();
   // The voice server is the app's child — it never outlives the app.
   void stopVoiceServer();
+  // Same for the Jarvis core sidecar.
+  void stopJarvisCore();
 });

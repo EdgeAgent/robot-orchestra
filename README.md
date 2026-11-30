@@ -1,4 +1,4 @@
-# Robot Heads · Robot Orchestra
+# Robot Orchestra
 
 <p align="center">
   <img src="site/public/robot-orchestra-social.jpg" alt="Robot Orchestra — a desktop copilot for your agents" width="100%" />
@@ -15,9 +15,9 @@
 </p>
 
 <p align="center">
-  <strong>A friendly multi-agent desktop copilot — plus animated robot avatars for React.</strong><br />
-  Float the character, keep the next move in view, scan a site when you ask, and keep your agent bridge on your own machine.<br />
-  <strong>Now with voice control + multi-screen sandbox:</strong> talk to the head, it delegates to agents by name, and you watch each agent work live on its own screen.
+  <strong>Roboto — the floating head on your desktop that puts your agents to work.</strong><br />
+  Talk to the head: it delegates to agents on their own watchable sandbox screens, remembers what it has done, and stops for your yes before anything sends, ships, pays, or deletes. Local-first — the bridge stays on your own machine.<br />
+  <em>Same repo, second product: <a href="#robot-heads-react-library">Robot Heads</a>, the animated robot-avatar library for React.</em>
 </p>
 
 <p align="center">
@@ -32,7 +32,8 @@
 
 <p align="center">
   <a href="apps/desktop/README.md"><strong>Windows install & setup</strong></a> ·
-  <a href="https://github.com/EdgeAgent/robot-orchestra/releases/latest"><strong>Download Windows installer</strong></a> ·
+  <a href="https://github.com/EdgeAgent/robot-orchestra/releases/latest"><strong>Download the free app</strong></a> ·
+  <a href="https://paypal.me/edgeagent/8.99"><strong>V2 founding key — $8.99</strong></a> ·
   <a href="https://github.com/EdgeAgent/robot-orchestra/releases"><strong>All releases</strong></a> ·
   <a href="https://robot-heads.fayaz.workers.dev"><strong>Live playground</strong></a> ·
   <a href="#robot-orchestra">How it works</a> ·
@@ -40,6 +41,53 @@
 </p>
 
 > **Windows app:** Download the latest per-user Windows x64 installer from [GitHub Releases](https://github.com/EdgeAgent/robot-orchestra/releases/latest). Run the setup wizard, choose **Install**, and finish to launch; no administrator access is needed. The installer is unsigned, so Windows may show a SmartScreen warning. Chrome/Edge still require the separate one-time unpacked-extension step while store listings are pending. The app does not bundle Hermes or grant desktop-control permissions.
+
+## The Jarvis core is inside — new in 2.1.0
+
+Robot Orchestra now runs on the actual **Jarvis** assistant core — the same build Edge Agency runs as its own assistant — vendored into the app unmodified, not reimplemented:
+
+- **The Brain** — capability routing and task plans, with **repeat-back confirmation**: Roboto says the job back to you before anything runs.
+- **The Gate** — consequential actions (send, ship, pay, delete) land in a real approval queue. Approve or reject by voice, in the app, or from your paired phone; a rejected action can never execute, and the phone bridge's `/say` returns the real gate id and panel.
+- **Grounded memory** — a MemoryBox store on your machine: Roboto answers from stored facts with their sources, or says it doesn't know. It does not improvise.
+- **Scheduling from speech** — "remind me tomorrow at 9" is repeated back, confirmed, and booked as a real scheduled item.
+- **Hands-free voice** — Parakeet ears and a Kokoro mouth, with barge-in: talk over a reply and it stops and listens. Your real mic level and the reply's playback level drive the head's face — silence reads as silence.
+- **A real auto-updater** — new in 2.1.0. (Releases before 2.1.0 have no updater; their owners update by downloading the new installer once — see Honest status.)
+
+## What it does
+
+| Capability | What happens |
+|---|---|
+| **Floating copilot** | Roboto floats on your desktop; **Ctrl+1** opens the chat dock — Chat, Tasks, Feed, Ideas, Goals, Artifacts. |
+| **Voice control** | Talk to the head and delegate by name or role ("Outreach, draft…"); watch each agent work live on its own sandbox screen, or take a screen over. |
+| **Brain + Knowledge** | A persistent next move, saved goals, and a local library of your business files — search stays on your machine; excerpts go to a model only when you tick the box. |
+| **Explicit site scans** | Bounded same-origin scans in Chrome/Edge, previewed first, included in a task only when you choose. Nothing is monitored passively. |
+| **Your models** | Local Ollama for direct inference on your PC, or zero-price OpenRouter models delegated through your own local Hermes adapter. Loopback only. |
+| **The gate, always** | Send / ship / pay / delete pauses and asks — by voice, in the app, or from your phone. No agent or learned rule can skip it. |
+
+## Free vs V2
+
+The free app stays free. V2 is a premium layer on top, unlocked with a founding key.
+
+| | **Free** — the public app | **V2** — founding key |
+|---|---|---|
+| **Price** | $0 | **$8.99 one time** — the first 100 keys are the founding cohort; after that, V2 moves to $4.99/month |
+| **The app** | Everything in the 0.7.x line: floating head, chat dock, Brain, Knowledge library, site scans, voice control + sandbox screens | Everything in Free, plus the premium layer below |
+| **Scout** | — | Give Roboto a research job; it reads the pages itself and files a brief in the Brain, sources cited |
+| **Council Mode (light)** | — | Bigger jobs deliberated by a council of agents, with a Finance Director watching budget limits — the gate still has the final word |
+| **Premium voices** | Standard Piper voice | Kokoro voices for Roboto's spoken replies |
+| **Also in V2** | — | Packs (a finished job becomes a shareable Markdown + CSV pack), Watchers (scheduled Scout runs), Scores in the app |
+| **Updates** | New releases are free downloads | All updates for a year included; the unlock itself never expires |
+| **How you get it** | [GitHub Releases](https://github.com/EdgeAgent/robot-orchestra/releases/latest) | Not a public download — pay at [paypal.me/edgeagent/8.99](https://paypal.me/edgeagent/8.99) and the installer + your key are delivered by email |
+
+Scout, Council Mode and the premium voice conversation are the three V2 features behind the license gate. Everything else is free.
+
+## Honest status
+
+- **Public release: 0.7.2** on GitHub Releases; the downloads badge above counts every release.
+- **2.1.0 (this branch)** — the Jarvis-core build — is complete and verified: jarvis-core 8/8 (including two live end-to-end runs of the real Brain: grounded memory recall, and a request taken through repeat-back → gate → approved execution), voice-all 45/45, jarvis-parity 8/8, stage 10/10, head-level 7/7, local-api and plans PASS, typecheck and build clean. **Its Windows installer has not been built yet** — the installer build runs on a Windows machine; until it ships, 2.1.0 is source-only, and pre-2.1.0 installs (which have no updater) will need that one manual download.
+- **V2 keys sold so far: 0 of the 100 founding keys.** The counter moves only when a payment is verified.
+- **Installers are unsigned** for now (signing is in progress), so Windows SmartScreen warns on first run — "More info" → "Run anyway".
+- Wake-word *detection* in the app is the renderer's implementation; the Jarvis core receives the same configured wake word. The core's presence frame model is vendored, but the on-screen head renders from the app's own state model plus the real level feed.
 
 ## Robot Orchestra
 
@@ -65,13 +113,13 @@ The floating head is the main agent. Voice is the control layer, screens are for
 - **Watch live / take over:** each agent gets its own sandbox screen inside Orchestra's own desktop environment — its own browser, its own terminal, its own log, its own live view (noVNC, loopback only). A voice job now actually starts its sandbox in main.cjs and the screen gets its loopback noVNC URL; if the stream is not ready, that agent pauses instead of running blind. Say "Show Outreach" to pop that screen up, "Show all agents" to see them all, "Stop Research" to stop just that one, and "Take over Agent 1" to take split-screen control of that screen. The Voice control panel in the UI (site/src/VoiceControlPanel.tsx) has a visible Enable voice toggle — voice is off until you tap it, and the mic never auto-starts. Click-to-listen: click the robot head itself to start listening (that click is the consent), click again to stop, and click the head while a reply is unheard to hear it again without re-running the job — see apps/desktop/head-click.cjs.
 - **Approval gate, always:** send, ship, pay, or delete pauses and asks you by voice, with the exact job spoken back. Say "yes" to approve, "no" to cancel. No agent, no model, no learned rule can skip it.
 - **Sandbox host:** on Windows, agents run inside WSL2 (Hyper-V fallback), not on your main desktop. Agent 1 → `http://127.0.0.1:6081/vnc.html`, Agent 2 → `6082`, and so on. If a stream fails, that agent pauses — it never runs blind.
-- **Local voice server:** Moonshine (or Faster-Whisper) for speech-to-text, Piper for speech output, on `http://127.0.0.1:8766` only (HTTP /stt + /tts). Port 8765 stays with the Hugging Face realtime panel (`ws://127.0.0.1:8765/v1/realtime`) — the two servers must never share a port. No audio ever leaves your machine. Run `apps/desktop/scripts/setup-wsl2-sandbox.ps1` as Administrator to set up the WSL2 host, then start the voice server in WSL2. The mic loop (`apps/desktop/voice-mic-loop.cjs`) feeds transcripts into `/api/voice/command` and speaks replies back; it only runs after you enable voice.
+- **Local voice server:** Parakeet for speech-to-text and Kokoro for speech output in the 2.x line (Faster-Whisper and Piper remain the disclosed fallbacks), on `http://127.0.0.1:8766` only (HTTP /stt + /tts). Port 8765 stays with the Hugging Face realtime panel (`ws://127.0.0.1:8765/v1/realtime`) — the two servers must never share a port. No audio ever leaves your machine. Run `apps/desktop/scripts/setup-wsl2-sandbox.ps1` as Administrator to set up the WSL2 host, then start the voice server in WSL2. The mic loop (`apps/desktop/voice-mic-loop.cjs`) feeds transcripts into `/api/voice/command` and speaks replies back; it only runs after you enable voice.
 - **Try it without a mic:** `node apps/desktop/demo-m1.cjs` runs the M1 rehearsal — one agent, one screen, plus the parallel killer demo (Outreach drafts + Research in parallel, batch approval) — with no sends, ever.
 - **Free-model guard:** jobs stay narrow, retry once, then escalate to you. No endless loops, no faked success.
 
 Full reference pack: [`docs/voice-multi-screen-reference.md`](docs/voice-multi-screen-reference.md). Audit (bugs found, live risks, what the live run needs): [`apps/desktop/AUDIT.md`](apps/desktop/AUDIT.md).
 
-> **Honest status:** the voice logic, wiring, screens, sandbox host, and tests (48/48 in the voice + related suites run 2026-10-29, including 7 new head-click tests: voice-control, voice-wiring, voice-sandbox-mic, head-click, voice-deps-check, sandbox-voice-server, job-runner-demo, voice-protocol, knowledge-base, ollama-client) are in this release. Version: package is 0.7.0 in development (unreleased); the latest released installer is still 0.6.0 — do not call 0.7 released until the live run passes. The live run on a Windows PC — real mic, real WSL2 sandbox stream, real SPACE — is the final proof step, and it needs the setup above. The original app on main still works exactly as before if you don't enable voice. Note: `test/local-api.test.cjs` still fails headless (503, UI not built) because `site/dist` is not built in a headless VM and pnpm is not installed there — that is a pre-existing build-environment gap, not a voice regression. Run it after `pnpm --dir site run build` on Windows.
+> **Status:** superseded by the **Honest status** section at the top of this README — the current build is 2.1.0 with the Jarvis core inside, all suites green; the remaining step is the Windows installer build. The live run on a Windows PC — real mic, real WSL2 sandbox stream — is still the final proof step for the voice + sandbox layer, and it needs the setup above.
 
 ## Architecture map
 
@@ -83,7 +131,7 @@ The editable Mermaid source is [`docs/robot-orchestra-architecture.mmd`](docs/ro
 
 ### Quick start on Windows
 
-1. Download **Robot-Orchestra-Setup-0.6.0-x64.exe** from [Latest Releases](https://github.com/EdgeAgent/robot-orchestra/releases/latest), open it, follow the setup wizard, and click **Install**. On the finish page, leave **Launch Robot Orchestra** selected and click **Finish**. It installs for your Windows account without administrator rights. If a release asset is temporarily unavailable, use the [build-from-source instructions](apps/desktop/README.md#build-from-source-maintainers).
+1. Download the latest **Robot-Orchestra-Setup-\<version\>-x64.exe** from [Latest Releases](https://github.com/EdgeAgent/robot-orchestra/releases/latest), open it, follow the setup wizard, and click **Install**. On the finish page, leave **Launch Robot Orchestra** selected and click **Finish**. It installs for your Windows account without administrator rights. If a release asset is temporarily unavailable, use the [build-from-source instructions](apps/desktop/README.md#build-from-source-maintainers).
 2. In Chrome or Edge, go to `chrome://extensions` or `edge://extensions`, enable **Developer mode**, and choose **Load unpacked**. Select the installed `resources/browser-extension` folder.
 3. For specialist delegation, connect your Hermes adapter at a `localhost` URL and use **Test connection**. Direct Ollama chat works without Hermes.
 4. Click the Robot Orchestra toolbar icon to open the browser side panel. Choose **Scan this site** if you want a bounded crawl (10/25/50 pages), review its text preview, and tick **Include this scan in my next message** only when you want to send that excerpt to the selected model. Or share one page / selected text directly.
