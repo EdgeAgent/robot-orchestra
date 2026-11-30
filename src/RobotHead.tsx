@@ -56,6 +56,7 @@ export const RobotHead = forwardRef<HTMLCanvasElement, RobotHeadProps>(function 
     model = 'tv',
     shape = 'rectangle',
     state = 'idle',
+    level,
     size = 160,
     color = '#2b49a3',
     trimColor = '#93a6c8',
@@ -90,6 +91,8 @@ export const RobotHead = forwardRef<HTMLCanvasElement, RobotHeadProps>(function 
   pal.current = palette(color, trimColor, screenColor);
   const speedRef = useRef(speed);
   speedRef.current = speed;
+  const levelRef = useRef(level);
+  levelRef.current = level;
   const interactiveRef = useRef(interactive);
   interactiveRef.current = interactive;
   const shadowRef = useRef(floorShadow);
@@ -138,6 +141,7 @@ export const RobotHead = forwardRef<HTMLCanvasElement, RobotHeadProps>(function 
         const dy = pointer.y - (box.top + f.cy - f.padTop);
         s.pointer = Math.hypot(dx, dy) < 700 ? { x: dx, y: dy } : null;
       } else s.pointer = null;
+      s.setLevel(typeof levelRef.current === 'number' ? levelRef.current : null);
       s.update(dt * speedRef.current);
       paint(true);
     });

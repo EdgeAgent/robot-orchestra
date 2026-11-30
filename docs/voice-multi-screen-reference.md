@@ -2,6 +2,8 @@
 
 **Repo, verified 2026-10-26:** https://github.com/EdgeAgent/robot-orchestra — PUBLIC, MIT, Electron/React, pnpm workspace, Windows x64 installer v0.6.0. It already has: draggable robot head + Ctrl+1 compact chat, Chat/Tasks/Feed/Ideas/Goals/Artifacts dock, Brain workspace, direct Ollama (127.0.0.1:11434) + Hermes/OpenRouter free delegation, bounded same-origin browser scans (10/25/50 pages), optional Hugging Face live-voice panel. It does NOT bundle Hermes, does NOT grant desktop-control permissions, and planning is suggestions-only. The voice wake-word + multi-screen sandbox + live browser control in this pack are the NEW layer to build on top of those existing routes — not a replacement app.
 
+> **2026-10-29 polish (local only, not pushed):** voice wiring now starts a real sandbox and sets the screen's loopback noVNC URL (pauses if the stream is not ready); Moonshine/Piper moved to 127.0.0.1:8766, HF realtime keeps 8765; mic loop + visible Voice control panel added (mic never auto-starts); "Take over Agent N" split-screen control added; voice roles Outreach/Research/Builder are job roles, Hermes Scout/Builder/Reviewer are the specialist team with Reviewer as the gate; 0.7.0 is in development, 0.6.0 is the last released installer. Live mic + WSL2 + SPACE + real noVNC still need Kevin's Windows run.
+
 **Hand this file to whoever (or whatever agent) is building on Robot Orchestra.**
 It is the complete reference: the best GitHub repos to use, the full framework,
 the skill set for every agent, and the build order. Do not rebuild Orchestra.

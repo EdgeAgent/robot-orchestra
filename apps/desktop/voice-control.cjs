@@ -42,14 +42,21 @@ const DEFAULT_CONFIG = Object.freeze({
   agents: Object.freeze([
     // Role names first, numbers as aliases. "Outreach, do it" and
     // "Agent 1, do it" route to the same screen, role name wins in speech.
+    // Voice screen roles. These are job roles, NOT the Hermes specialist
+    // team (Scout / Builder / Reviewer). Mapping: Outreach and Research
+    // screens are Scout-led work, Builder is Builder work, and Reviewer is
+    // not a voice screen -- Reviewer is the approval gate that runs before
+    // any ship. "scout" is accepted as an alias for the Research screen.
     Object.freeze({ id: "agent-1", names: ["outreach", "agent 1", "agent one"] }),
-    Object.freeze({ id: "agent-2", names: ["research", "agent 2", "agent two"] }),
+    Object.freeze({ id: "agent-2", names: ["research", "scout", "agent 2", "agent two"] }),
     Object.freeze({ id: "agent-3", names: ["builder", "agent 3", "agent three"] }),
   ]),
   // Local-only voice endpoints. Never point these at a remote wss:// you
   // do not trust, and never start the mic on launch.
-  sttEndpoint: "http://127.0.0.1:8765/stt",
-  ttsEndpoint: "http://127.0.0.1:8765/tts",
+  // Moonshine/Piper voice server, moved to 8766 so it never collides
+  // with the Hugging Face realtime panel on ws://127.0.0.1:8765/v1/realtime.
+  sttEndpoint: "http://127.0.0.1:8766/stt",
+  ttsEndpoint: "http://127.0.0.1:8766/tts",
   voiceEnabled: false,
 });
 
@@ -86,11 +93,45 @@ function configWith(overrides) {
  * openWakeWord model, but any word works immediately, no samples needed.
  * The trained-model path (openWakeWord) is the later, lower-CPU option.
  */
+/**
+ * Validate a user-chosen wake word (Settings → Voice). One to three
+ * words, letters/numbers/spaces/hyphens, max 40 chars — anything the
+ * transcription trigger can reliably match. Returns the cleaned word
+ * or null when invalid.
+ */
+function validateWakeWord(value) {
+  const word = String(value || "").trim().replace(/\s+/g, " ").toLowerCase();
+  if (!word || word.length > 40) return null;
+  if (!/^[a-z0-9][a-z0-9 -]*[a-z0-9]$|^[a-z0-9]$/.test(word)) return null;
+  if (word.split(" ").length > 3) return null;
+  return word;
+}
+
 function containsWakeWord(transcript, wakeWord) {
   const haystack = normalizeText(transcript);
   const needle = normalizeText(wakeWord || DEFAULT_CONFIG.wakeWord);
   if (!haystack || !needle) return false;
   return haystack.split(" ").join(" ").includes(needle);
+}
+
+/**
+ * Strip a leading wake-word greeting ("Robot, …" / "hey roboto — …")
+ * from a spoken command's job text. The wake word wakes Roboto; it is
+ * not part of the job. Only a wake phrase at the very start is removed
+ * — a wake word used mid-sentence as a real word stays.
+ */
+function stripWakeGreeting(rawJob, wakeWord) {
+  const wake = normalizeText(wakeWord || DEFAULT_CONFIG.wakeWord);
+  const job = String(rawJob || "");
+  if (!wake) return job;
+  const esc = wake
+    .split(" ")
+    .map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+    .join("[\\s,.:;\\-]+");
+  return job
+    .replace(new RegExp(`^\\s*${esc}(?=[\\s,.:;\\-]|$)`, "i"), "")
+    .replace(/^[\s,.:;\-]+/, "")
+    .trim();
 }
 
 /**
@@ -102,36 +143,61 @@ function routeCommand(command, config) {
   const cfg = configWith(config);
   const raw = String(command || "");
   const text = normalizeText(raw);
-
+  // Name anywhere in the sentence, not just at the start. Polite fillers
+  // ("please", "can you", "hey") are stripped for matching only; the
+  // original job text is kept for the approval prompt.
+  const stripped = text.replace(/^(please|hey|ok|okay|can you|could you)\s+/, "");
   for (const agent of cfg.agents) {
+    // When two of an agent's names both appear ("Scout, research …"),
+    // the one spoken FIRST is the address; the later one is job content
+    // and stays in the job text.
+    let best = null;
     for (const name of agent.names) {
       const needle = normalizeText(name);
-      if (text.startsWith(needle + " ") || text === needle) {
-        const job = raw.replace(new RegExp(`^\\s*${name}`, "i"), "").trim().replace(/^[,:\-]\s*/, "");
-        return { agentId: agent.id, agentName: name, job, raw };
-      }
+      const re = new RegExp(`\\b${needle.replace(/\s+/g, "\\s+")}\\b`);
+      const m = stripped.match(re);
+      if (m && (!best || m.index < best.index)) best = { name, index: m.index };
+    }
+    if (best) {
+      const name = best.name;
+      // Deterministic job: original command minus the wake-word
+      // greeting and the addressed name phrase (and any "Agent N"
+      // prefix), preserving word order for the approval prompt.
+      const jobClean = stripWakeGreeting(raw, cfg.wakeWord)
+        .replace(new RegExp(name, "i"), "")
+        .replace(/\bagent\s*\d+\b/gi, "")
+        .replace(/\s{2,}/g, " ")
+        .replace(/^[\s,.:\-]+/, "").replace(/[\s,.:\-]+$/, "").trim();
+      return { agentId: agent.id, agentName: name, job: jobClean || stripWakeGreeting(raw, cfg.wakeWord) || raw, raw };
     }
   }
+  // Boss picks by job type when no agent is named. The job text still
+  // drops the wake-word greeting; `raw` keeps the full transcript.
+  const jobNoWake = stripWakeGreeting(raw, cfg.wakeWord) || raw;
+  if (/\b(outreach|email|leads?|dm)\b/.test(text)) return { agentId: "agent-1", agentName: "outreach", job: jobNoWake, raw };
+  if (/\b(research|competitor|market|compare|scout)\b/.test(text)) return { agentId: "agent-2", agentName: "research", job: jobNoWake, raw };
+  if (/\b(build|demo|site|code|page)\b/.test(text)) return { agentId: "agent-3", agentName: "builder", job: jobNoWake, raw };
+  return { agentId: "boss", agentName: "boss", job: jobNoWake, raw };
+}
 
-  // Boss picks by job type when no agent is named.
-  if (/\b(outreach|email|leads?|dm)\b/.test(text)) return { agentId: "agent-1", agentName: "outreach", job: raw, raw };
-  if (/\b(research|competitor|market|compare)\b/.test(text)) return { agentId: "agent-2", agentName: "research", job: raw, raw };
-  if (/\b(build|demo|site|code|page)\b/.test(text)) return { agentId: "agent-3", agentName: "builder", job: raw, raw };
-  return { agentId: "boss", agentName: "boss", job: raw, raw };
+function targetPattern() {
+  return "(agent \\d+|agent-\\d+|outreach|research|scout|builder)";
 }
 
 function isScreenCommand(command) {
   const text = normalizeText(command);
-  if (/^show all agents/.test(text)) return { type: "show-all" };
-  const show = text.match(/^show (agent \d+|outreach|research|builder)/);
-  if (show) return { type: "show", target: show[1] };
-  const stop = text.match(/^stop (agent \d+|outreach|research|builder|everything)/);
-  if (stop) return { type: "stop", target: stop[1] };
-  if (/^pause (agent \d+|outreach|research|builder)/.test(text)) {
-    return { type: "pause", target: text.match(/^pause (agent \d+|outreach|research|builder)/)[1] };
-  }
-  if (/^continue/.test(text)) return { type: "continue" };
-  if (/^stop everything/.test(text)) return { type: "stop", target: "everything" };
+  const cleaned = text.replace(/^(please|hey|ok|okay|can you|could you)\s+/, "");
+  if (/^show all agents/.test(cleaned) || /^show me all agents/.test(cleaned)) return { type: "show-all" };
+  let m = cleaned.match(new RegExp(`^(show me|show|open) ${targetPattern()}`));
+  if (m) return { type: "show", target: m[2] };
+  m = cleaned.match(new RegExp(`^(take over|takeover|take control of) ${targetPattern()}`));
+  if (m) return { type: "takeover", target: m[2] };
+  m = cleaned.match(new RegExp(`^stop ${targetPattern()}`));
+  if (m) return { type: "stop", target: m[1] };
+  if (/^stop everything/.test(cleaned)) return { type: "stop", target: "everything" };
+  m = cleaned.match(new RegExp(`^pause ${targetPattern()}`));
+  if (m) return { type: "pause", target: m[1] };
+  if (/^continue/.test(cleaned) || /^resume/.test(cleaned)) return { type: "continue" };
   return null;
 }
 
@@ -185,15 +251,47 @@ function confirmPrompt(command) {
   return `You said: ${String(command || "").trim()} — correct?`;
 }
 
+/**
+ * V2: repair a SPOKEN list into the written job form the Composer
+ * routes as FAN-OUT. Speech-to-text drops the colon and the line
+ * breaks, so "write a tagline for each of these: apples, bananas, …"
+ * arrives as one flat sentence and would compose as a SINGLE job.
+ * When the text carries a fan-out cue ("for each of these", "for
+ * each", "one per item") followed by a comma series of 5+ short
+ * items, rebuild it as "instruction:\n- item\n- item…". Returns null
+ * when the shape doesn't match — the text is then used exactly as
+ * spoken. The Composer itself is untouched (0.7.1 semantics kept);
+ * this repair lives in the voice path, where the punctuation was
+ * lost. The raw transcript is always what the conversation shows.
+ */
+function spokenListToJob(text) {
+  const raw = String(text || "").trim();
+  const cue = raw.match(/\b(for each of (these|those)|for each|one per item|each of (these|those))\b/i);
+  if (!cue) return null;
+  const head = raw.slice(0, cue.index + cue[0].length).trim();
+  const rest = raw.slice(cue.index + cue[0].length).replace(/^[\s:.\-]+/, "");
+  if (!rest || !rest.includes(",")) return null;
+  const items = rest
+    .split(/,\s*|\s+and\s+/i)
+    .map((s) => s.trim().replace(/[.\s]+$/, ""))
+    .filter(Boolean);
+  if (items.length < 5) return null;
+  if (items.some((i) => i.split(/\s+/).length > 8)) return null;
+  return `${head}:\n${items.map((i) => `- ${i}`).join("\n")}`;
+}
+
 module.exports = {
   DEFAULT_CONFIG,
   configWith,
   containsWakeWord,
+  validateWakeWord,
   routeCommand,
+  stripWakeGreeting,
   isScreenCommand,
   needsApproval,
   headStateFor,
   mouthOpennessForAmplitude,
   confirmPrompt,
   normalizeText,
+  spokenListToJob,
 };

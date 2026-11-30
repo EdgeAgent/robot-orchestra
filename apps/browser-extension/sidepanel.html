@@ -94,6 +94,38 @@
         </div>
       </section>
 
+      <section class="scan-card" aria-labelledby="brain-scan-title">
+        <div class="scan-heading">
+          <div>
+            <div class="eyebrow">BRAIN</div>
+            <h2 id="brain-scan-title">Scan page to Brain</h2>
+          </div>
+          <span class="scan-mark">🧠</span>
+        </div>
+        <p>
+          Right-click a regular webpage and choose
+          <b>Scan page to Brain…</b> to scan just that one page — same origin,
+          GET only, robots.txt checked — preview its text here, then confirm
+          to add it to the local Brain. Nothing is saved until you confirm,
+          and a page already in the Brain is not added again.
+        </p>
+        <div id="brain-status" class="scan-status" role="status">
+          No Brain scan running.
+        </div>
+        <div id="brain-preview" class="scan-results" hidden>
+          <div class="scan-summary">
+            <b id="brain-preview-title">Page preview</b>
+            <button id="clear-brain" class="clear-scan" type="button">Clear</button>
+          </div>
+          <div class="scan-pages"><p id="brain-preview-text"></p></div>
+          <div class="save-scan-row">
+            <button id="confirm-brain" class="secondary" type="button">Add this page to the Brain</button>
+            <button id="cancel-brain" class="cancel-button" type="button">Cancel — save nothing</button>
+            <span id="brain-save-status" role="status"></span>
+          </div>
+        </div>
+      </section>
+
       <div class="divider"></div>
       <div class="eyebrow">ASK YOUR COPILOT</div>
       <h1>What would you like help with?</h1>

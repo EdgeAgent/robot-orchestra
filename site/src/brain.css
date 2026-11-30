@@ -561,22 +561,33 @@
 .companion-teamline {
   order: 1;
 }
-.companion-feed,
-.companion-work-panel {
+.companion-model-control,
+.companion-model-route-note,
+.companion-model-notice {
   order: 2;
 }
-.companion-context-toggle,
-.companion-error {
+.companion-feed,
+.companion-work-panel {
   order: 3;
 }
-.companion-compose {
+.companion-context-toggles,
+.companion-context-toggle,
+.companion-error {
   order: 4;
 }
-.companion-tabbar {
+.companion-next-wrap,
+.hf-voice-panel,
+.voice-control-panel {
   order: 5;
 }
-.companion-foot {
+.companion-compose {
   order: 6;
+}
+.companion-tabbar {
+  order: 7;
+}
+.companion-foot {
+  order: 8;
 }
 .companion-tabbar {
   flex: none;
@@ -644,8 +655,9 @@
 .companion-tabbar button.active span { color: #f2f2f4; }
 .companion-tab-count {
   position: absolute;
-  top: 3px;
-  right: 7px;
+  top: 2px;
+  right: 10px;
+  pointer-events: none;
   min-width: 13px;
   height: 13px;
   display: grid;
@@ -1093,3 +1105,39 @@
   font-size: 8px;
   cursor: pointer;
 }
+
+/* Dock cleanup: next-move is a one-line toggle until tapped; the
+   suggestion itself, and its tap-to-use action, are unchanged. */
+.companion-next-wrap { flex: none; margin: 8px 10px 0; }
+.companion-next-toggle { width: 100%; display: flex; align-items: center; gap: 8px; padding: 9px 11px; border: 1px solid #49446d; border-radius: 9px; background: linear-gradient(120deg,#27253a,#1b1c24); color: #e9e8f6; text-align: left; cursor: pointer; }
+.companion-next-toggle span { flex: none; color: #aaa2ff; font: 8px var(--mono); letter-spacing: .8px; }
+.companion-next-toggle b { flex: 1; min-width: 0; overflow: hidden; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.companion-next-wrap .companion-inline-next { margin: 6px 0 0; width: 100%; }
+/* Actionable adapter message: reuses the existing dashboard button.
+   It opens the dashboard (Bridge setup lives there); it does not
+   connect, test, or change anything by itself. */
+.companion-banner-action { margin-top: 8px; padding: 7px 10px; border: 1px solid #c99759; border-radius: 7px; background: #2e2416; color: #f0c98a; font-size: 10px; cursor: pointer; }
+.companion-banner-action:hover { background: #3d2f1c; }
+
+/* Brain Graph (0.7.1) */
+.brain-graph-panel { margin-top: 18px; }
+.brain-graph-legend { display: flex; gap: 14px; font-size: 12px; opacity: .85; }
+.brain-graph-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.brain-graph-legend i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.brain-graph-canvas { width: 100%; height: 430px; display: block; border-radius: 12px; background: radial-gradient(ellipse at center, rgba(167,139,250,.07), rgba(0,0,0,.30) 70%); cursor: grab; }
+.brain-graph-hint { margin: 10px 2px 0; font-size: 13px; opacity: .65; }
+
+/* Brain Graph node detail pop-up (0.7.1) */
+.brain-graph-modal-backdrop { position: fixed; inset: 0; background: rgba(4,4,10,.62); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; z-index: 60; }
+.brain-graph-modal { position: relative; width: min(560px, 92vw); max-height: 82vh; overflow: auto; background: #14141f; border: 1px solid rgba(167,139,250,.35); border-radius: 16px; padding: 22px 24px; box-shadow: 0 24px 60px rgba(0,0,0,.55); }
+.brain-graph-modal h4 { margin: 4px 0 8px; font-size: 20px; }
+.brain-graph-modal-x { position: absolute; top: 12px; right: 12px; background: transparent; border: 1px solid rgba(255,255,255,.18); color: inherit; border-radius: 8px; width: 30px; height: 30px; cursor: pointer; }
+.bgm-line { margin: 0 0 6px; opacity: .85; }
+.bgm-meta { margin: 0 0 8px; font-size: 13px; opacity: .65; }
+.bgm-excerpt { margin: 0; font-size: 14px; line-height: 1.55; opacity: .92; white-space: pre-wrap; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.07); border-radius: 10px; padding: 12px 14px; }
+.bgm-connections { margin-top: 16px; }
+.bgm-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.bgm-chip { display: inline-flex; align-items: center; gap: 7px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.13); color: inherit; border-radius: 999px; padding: 5px 12px; cursor: pointer; font-size: 13px; }
+.bgm-chip i { width: 8px; height: 8px; border-radius: 50%; }
+.bgm-chip small { opacity: .6; }
+.bgm-none { opacity: .6; }

@@ -6,16 +6,32 @@ chrome.runtime.onInstalled.addListener(() => {
       title: "Scan this site with Robot Orchestra…",
       contexts: ["page"],
     });
+    // Single-page scan-to-Brain: right-click → side panel → bounded
+    // single-page scan → preview → explicit confirm. Nothing is scanned
+    // or saved until the user clicks this, then confirms the preview.
+    chrome.contextMenus.create({
+      id: "orchestra-scan-page-to-brain",
+      title: "Scan page to Brain…",
+      contexts: ["page"],
+    });
   });
   if (chrome.sidePanel?.setPanelBehavior) {
     void chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
   }
 });
 chrome.contextMenus.onClicked.addListener((info, tab) => {
-  if (info.menuItemId !== "orchestra-scan-site" || !tab?.id || !/^https?:/i.test(tab.url || "")) return;
-  void chrome.storage.session.set({
-    pendingScan: { tabId: tab.id, url: tab.url, title: tab.title || "" },
-  }).then(() => chrome.sidePanel.open({ tabId: tab.id }));
+  if (!tab?.id || !/^https?:/i.test(tab.url || "")) return;
+  if (info.menuItemId === "orchestra-scan-site") {
+    void chrome.storage.session.set({
+      pendingScan: { tabId: tab.id, url: tab.url, title: tab.title || "" },
+    }).then(() => chrome.sidePanel.open({ tabId: tab.id }));
+    return;
+  }
+  if (info.menuItemId === "orchestra-scan-page-to-brain") {
+    void chrome.storage.session.set({
+      pendingScanToBrain: { tabId: tab.id, url: tab.url, title: tab.title || "" },
+    }).then(() => chrome.sidePanel.open({ tabId: tab.id }));
+  }
 });
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (

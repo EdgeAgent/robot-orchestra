@@ -74,6 +74,9 @@ export class RobotSim {
   face: FaceParams;
   /* the pointer, relative to the head's centre in CSS px, or null */
   pointer: { x: number; y: number } | null = null;
+  /* the real audio level feed, 0..1, or null when no feed is wired:
+     mic level while listening, TTS level while speaking */
+  level: number | null = null;
 
   private yaw = new Spring();
   private pitch = new Spring();
@@ -100,6 +103,11 @@ export class RobotSim {
     this.face = { lookX: 0, lookY: 0, blink: 0, time: 0, side: 1, seed };
     this.nextBlink = 1 + this.random() * 3;
     this.nextHop = 6 + this.random() * 6;
+  }
+
+  /** Feed the real audio level (0..1), or null to unwire the feed. */
+  setLevel(v: number | null) {
+    this.level = v === null || !Number.isFinite(v) ? null : Math.min(1, Math.max(0, v));
   }
 
   setState(s: RobotHeadState) {
@@ -345,6 +353,7 @@ export class RobotSim {
     this.face.lookY = lookY;
     this.face.blink = this.state === 'sleeping' ? 0 : blink;
     this.face.time = this.since;
+    this.face.level = this.level === null ? undefined : this.level;
   }
 }
 

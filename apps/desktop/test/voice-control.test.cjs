@@ -35,6 +35,34 @@ test("routing: name-first goes direct, no name lets Boss pick by job", () => {
   assert.equal(routeCommand("what are you working on?", {}).agentId, "boss");
 });
 
+test("routing: name anywhere, polite fillers, scout alias", () => {
+  assert.equal(routeCommand("please ask Outreach to draft outreach for plumbers", {}).agentId, "agent-1");
+  assert.equal(routeCommand("can you get Research to check competitors please", {}).agentId, "agent-2");
+  assert.equal(routeCommand("Scout, check the market", {}).agentId, "agent-2");
+});
+
+test("routing: wake-word greeting is stripped from the job text", () => {
+  // The exact case the Two Ears, One Mouth rig caught on 2026-11-11:
+  // the job passed along still carried the "Robot, Scout," greeting.
+  const named = routeCommand("Robot, Scout, research plumbers in London, Ontario", {});
+  assert.equal(named.agentId, "agent-2");
+  assert.equal(named.job, "research plumbers in London, Ontario");
+  assert.equal(named.raw, "Robot, Scout, research plumbers in London, Ontario");
+  // "research" doubles as the Research screen's name, so it is treated
+  // as the address (existing name-anywhere rule) — greeting still gone.
+  assert.equal(routeCommand("Robot, research competitor markets", {}).job, "competitor markets");
+  assert.equal(routeCommand("Robot, what are you working on?", {}).job, "what are you working on?");
+  // A custom wake phrase strips the same way; mid-sentence use stays.
+  assert.equal(routeCommand("hey roboto, Scout, check the market", { wakeWord: "hey roboto" }).job, "check the market");
+  assert.equal(routeCommand("Scout, research robot vacuums for me", {}).job, "research robot vacuums for me");
+});
+
+test("screen commands: show me, takeover, stop one, stop everything", () => {
+  assert.deepEqual(isScreenCommand("Show me Agent 2"), { type: "show", target: "agent 2" });
+  assert.deepEqual(isScreenCommand("Take over Agent 1"), { type: "takeover", target: "agent 1" });
+  assert.deepEqual(isScreenCommand("please show me Outreach"), { type: "show", target: "outreach" });
+});
+
 test("screen commands: show, pause, stop one, stop everything", () => {
   assert.deepEqual(isScreenCommand("Show Agent 2"), { type: "show", target: "agent 2" });
   assert.deepEqual(isScreenCommand("Show all agents"), { type: "show-all" });

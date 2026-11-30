@@ -30,6 +30,13 @@ export interface RobotHeadProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'c
   shape?: RobotHeadShape;
   /** What it is doing. Default `idle`. */
   state?: RobotHeadState;
+  /**
+   * The real audio level, 0–1, wired to the face: while `listening` the
+   * equaliser bars follow the mic level; while `speaking` the mouth
+   * follows the TTS output level. Leave it unset (or pass `undefined`)
+   * and those two faces use their synthetic animation, as before.
+   */
+  level?: number;
   /** The box the robot rests in, in px; hops and the glow reach past it. Default `160`. */
   size?: number;
   /** Colour of the shell. Default a deep glossy blue. */

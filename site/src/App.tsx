@@ -1,31 +1,25 @@
 import "./orchestra.css";
 import "./brain.css";
+import "./runs.css";
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { RobotHead, type RobotHeadState } from "robot-heads";
 import { BrainWorkspace } from "./BrainWorkspace";
+import { RunsWorkspace } from "./RunsWorkspace";
+import { StageWorkspace } from "./StageWorkspace";
+import { ScoresWorkspace } from "./ScoresWorkspace";
+import { CouncilWorkspace } from "./CouncilWorkspace";
+import { LicensePanel } from "./LicensePanel";
 import { CompanionVoice } from "./CompanionVoice";
+import { VoiceControlPanel } from "./VoiceControlPanel";
+import AgentSummonLayer from "./AgentSummonLayer";
+import HeadVoice from "./HeadVoice";
+import { truncateModelId, modelSource, ollamaEmptyHint, isAdapterConnectMessage } from "./companion-helpers.mjs";
 import {
   CompanionNav,
   CompanionPanel,
   type CompanionSection,
 } from "./CompanionPanels";
 import { emptyBrainState, type BrainState } from "./brain-types";
-
-declare global {
-  interface Window {
-    orchestraDesktop?: {
-      showFloatingHead: () => void;
-      openChat: () => void;
-      openDashboard: () => void;
-      beginCompanionDrag: (screenX: number, screenY: number) => void;
-      moveCompanionDrag: (screenX: number, screenY: number) => void;
-      endCompanionDrag: () => void;
-      onCompanionState: (
-        callback: (state: { expanded: boolean }) => void,
-      ) => () => void;
-    };
-  }
-}
 
 type Agent = {
   id: string;
@@ -209,6 +203,10 @@ const nav = [
   { name: "Overview", icon: "home" },
   { name: "Agents", icon: "agents" },
   { name: "Brain", icon: "brain" },
+  { name: "Runs", icon: "runs" },
+  { name: "Stage", icon: "runs" },
+  { name: "Scores", icon: "box" },
+  { name: "Council", icon: "agents" },
   { name: "Connections", icon: "plug" },
   { name: "Skills", icon: "box" },
   { name: "Computer", icon: "monitor" },
@@ -241,6 +239,24 @@ function DashboardApp() {
     () => localStorage.getItem("orchestra-model") || "openrouter/free",
   );
   const [notice, setNotice] = useState("");
+  const [wakeWordSetting, setWakeWordSetting] = useState("robot");
+  const [wakeWordNote, setWakeWordNote] = useState("");
+  useEffect(() => {
+    void (async () => {
+      try {
+        const r = await fetch("/api/voice/config", { cache: "no-store" });
+        if (r.ok) { const j = await r.json(); if (j.wakeWord) setWakeWordSetting(String(j.wakeWord)); }
+      } catch { /* default stays */ }
+    })();
+  }, []);
+  const saveWakeWordSetting = async () => {
+    try {
+      const r = await fetch("/api/voice/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ wakeWord: wakeWordSetting }) });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && j.wakeWord) { setWakeWordSetting(String(j.wakeWord)); setWakeWordNote(`Saved — Roboto now listens for "${j.wakeWord}".`); }
+      else setWakeWordNote(String(j.error || "That wake word was not accepted."));
+    } catch { setWakeWordNote("Could not reach the app to save it."); }
+  };
   const [running, setRunning] = useState(false);
   const [setup, setSetup] = useState(false);
   const [query, setQuery] = useState("");
@@ -697,8 +713,28 @@ function DashboardApp() {
               }}
               onNotice={setNotice}
             />
+          ) : active === "Runs" ? (
+            <RunsWorkspace onNotice={setNotice} />
+          ) : active === "Stage" ? (
+            <StageWorkspace model={model} onNotice={setNotice} />
+          ) : active === "Scores" ? (
+            <ScoresWorkspace onNotice={setNotice} />
+          ) : active === "Council" ? (
+            <CouncilWorkspace onNotice={setNotice} />
           ) : (
             <>
+              {active === "Connections" && (
+                <div className="voice-settings-wrap">
+                  <h3>Voice &amp; wake word</h3>
+                  <VoiceControlPanel />
+                </div>
+              )}
+              {active === "Connections" && (
+                <div className="voice-settings-wrap">
+                  <h3>V2 license</h3>
+                  <LicensePanel />
+                </div>
+              )}
               <section className="metrics">
                 <div className="metric">
                   <span>AGENTS IN ORCHESTRA</span>
@@ -1250,6 +1286,22 @@ function DashboardApp() {
             <div className="field-help">
               Ollama choices run directly on this PC and do not delegate to Hermes. OpenRouter free choices use Hermes orchestration; provider availability and limits vary.
             </div>
+            <label className="field-label">WAKE WORD</label>
+            <div className="field-row">
+              <input
+                value={wakeWordSetting}
+                onChange={(e) => setWakeWordSetting(e.target.value)}
+                placeholder="robot"
+                maxLength={40}
+                aria-label="Wake word"
+              />
+              <button className="outline-button" onClick={() => void saveWakeWordSetting()}>
+                Save wake word
+              </button>
+            </div>
+            <div className="field-help">
+              The word that gets Roboto's attention when voice is on. One to three words, letters and numbers only. Saved on this machine and applied immediately — separate from this tab's other settings.{wakeWordNote ? ` ${wakeWordNote}` : ""}
+            </div>
             <label className="field-label">
               GITHUB REPOSITORY CONTEXT <span>optional</span>
             </label>
@@ -1296,6 +1348,7 @@ function DashboardApp() {
       <span className="sr-only" aria-live="polite">
         {picked.name} selected
       </span>
+      <AgentSummonLayer variant="dashboard" />
     </div>
   );
 }
@@ -1312,6 +1365,13 @@ type CompanionMessage = {
 type SharedBrowserTab = { title: string; url: string; selectedText: string };
 
 function CompanionApp() {
+  // V2: the live voice loop (HeadVoice) drives the head's state —
+  // listening / speaking / working — whenever it is active.
+  const [voiceHeadState, setVoiceHeadState] = useState<RobotHeadState | null>(null);
+  // The head's real level feed (2026-11-30): HeadVoice measures the
+  // actual mic level while listening and the actual playback level
+  // while speaking; the companion heads render it, not a simulation.
+  const [voiceLevel, setVoiceLevel] = useState(0);
   const [expanded, setExpanded] = useState(
     () => new URLSearchParams(window.location.search).get("chat") === "1",
   );
@@ -1327,6 +1387,7 @@ function CompanionApp() {
   const [ollamaModels, setOllamaModels] = useState<string[]>([]);
   const [modelNotice, setModelNotice] = useState("");
   const [modelCatalogBusy, setModelCatalogBusy] = useState<"free" | "ollama" | null>(null);
+  const [showNextMove, setShowNextMove] = useState(false);
   const [sharedTab, setSharedTab] = useState<SharedBrowserTab | null>(null);
   const [error, setError] = useState("");
   const openRouterModels = freeModels.filter((id) => id !== "openrouter/free");
@@ -1474,7 +1535,7 @@ function CompanionApp() {
       setOllamaModels(found);
       setModelNotice(found.length
         ? `Found ${found.length} local Ollama model${found.length === 1 ? "" : "s"}. Local tasks are not delegated to Hermes.`
-        : "Ollama is running, but there are no installed local models yet.");
+        : ollamaEmptyHint());
     } catch (reason) {
       setOllamaModels([]);
       setModelNotice(reason instanceof Error ? reason.message : "Could not reach Ollama at 127.0.0.1:11434.");
@@ -1578,7 +1639,8 @@ function CompanionApp() {
         >
           <RobotHead
             size={82}
-            state={busy ? "thinking" : "idle"}
+            state={voiceHeadState ?? (busy ? "thinking" : "idle")}
+            level={voiceLevel}
             color="#394d98"
             trimColor="#a99fff"
             interactive
@@ -1623,7 +1685,8 @@ function CompanionApp() {
           >
             <RobotHead
               size={38}
-              state={busy ? "thinking" : "listening"}
+              state={voiceHeadState ?? (busy ? "thinking" : "listening")}
+              level={voiceLevel}
               color="#394d98"
               trimColor="#a99fff"
               interactive={false}
@@ -1671,7 +1734,7 @@ function CompanionApp() {
             <div className="companion-model-control">
               <label>
                 <span>MODEL</span>
-                <select value={brain.settings.model} onChange={(event) => changeSelectedModel(event.target.value)} aria-label="Select task model">
+                <select value={brain.settings.model} onChange={(event) => changeSelectedModel(event.target.value)} aria-label="Select task model" title={brain.settings.model}>
                   <optgroup label="OpenRouter free · Hermes delegation">
                     <option value="openrouter/free">openrouter/free · automatic free routing</option>
                   </optgroup>
@@ -1692,20 +1755,29 @@ function CompanionApp() {
                     {otherLocalModels.map((id) => <option key={id} value={id}>{id}</option>)}
                   </optgroup>
                   {!new Set(["openrouter/free", ...freeModels, ...ollamaModels]).has(brain.settings.model) && (
-                    <option value={brain.settings.model}>{brain.settings.model} · saved choice (refresh list)</option>
+                    <option value={brain.settings.model}>{truncateModelId(brain.settings.model)} · saved choice</option>
                   )}
                 </select>
               </label>
-              <button type="button" onClick={() => void refreshFreeModels()} disabled={modelCatalogBusy !== null} title="Load zero-price OpenRouter model IDs" aria-label="Load free OpenRouter models">{modelCatalogBusy === "free" ? "…" : "Free"}</button>
-              <button type="button" onClick={() => void refreshOllamaModels()} disabled={modelCatalogBusy !== null} title="Find installed Ollama models on this PC" aria-label="Find local Ollama models">{modelCatalogBusy === "ollama" ? "…" : "Local"}</button>
+              <div className="companion-model-source" role="group" aria-label="Model source">
+                <button type="button" className={modelSource(brain.settings.model) === "free" ? "is-active" : ""} onClick={() => void refreshFreeModels()} disabled={modelCatalogBusy !== null} title="Load zero-price OpenRouter model IDs" aria-label="Load free OpenRouter models">{modelCatalogBusy === "free" ? "…" : "Free"}</button>
+                <button type="button" className={modelSource(brain.settings.model) === "local" ? "is-active" : ""} onClick={() => void refreshOllamaModels()} disabled={modelCatalogBusy !== null} title="Find installed Ollama models on this PC (127.0.0.1:11434)" aria-label="Find local Ollama models">{modelCatalogBusy === "ollama" ? "…" : "Local"}</button>
+              </div>
             </div>
-            <div className="companion-model-route-note">
+            <div className="companion-model-route-note" title={brain.settings.model}>
               {brain.settings.model.startsWith("ollama:")
-                ? "Direct local inference. Prompts stay on this PC; Hermes sub-agents are not used."
-                : `Hermes will coordinate tasks using ${brain.settings.model || "openrouter/free"}. Free provider limits vary.`}
+                ? `Direct local inference with ${truncateModelId(brain.settings.model)}. Prompts stay on this PC; Hermes sub-agents are not used.`
+                : `Hermes will coordinate tasks using ${truncateModelId(brain.settings.model || "openrouter/free")}. Free provider limits vary.`}
             </div>
             {modelNotice && <div className="companion-model-notice" role="status">{modelNotice}</div>}
-            {brain.nextMove && <button className="companion-inline-next" onClick={() => setDraft(brain.nextMove)}><span>NEXT MOVE</span><b>{brain.nextMove}</b><small>Tap to use in chat · suggestion only</small></button>}
+            {brain.nextMove && (
+              <div className="companion-next-wrap">
+                <button type="button" className="companion-next-toggle" onClick={() => setShowNextMove((v) => !v)} aria-expanded={showNextMove}>
+                  <span>NEXT MOVE</span><b>{truncateModelId(brain.nextMove, 56)}</b><i>{showNextMove ? "▴" : "▾"}</i>
+                </button>
+                {showNextMove && <button className="companion-inline-next" onClick={() => setDraft(brain.nextMove)}><span>NEXT MOVE</span><b>{brain.nextMove}</b><small>Tap to use in chat · suggestion only</small></button>}
+              </div>
+            )}
             <div className="companion-feed" ref={feedRef} aria-live="polite">
               {messages.map((message) => (
                 <article
@@ -1728,6 +1800,9 @@ function CompanionApp() {
                     </time>
                   </div>
                   <p>{message.text}</p>
+                  {message.role === "system" && isAdapterConnectMessage(message.text) && (
+                    <button type="button" className="companion-banner-action" onClick={openDashboard}>Open dashboard → Bridge setup</button>
+                  )}
                   {message.delegates?.length ? (
                     <div className="companion-delegates">
                       {message.delegates.map((delegate) => (
@@ -1784,6 +1859,10 @@ function CompanionApp() {
               includeBrowserContext={includeTab}
               includeKnowledge={includeKnowledge}
             />
+
+            <VoiceControlPanel />
+
+            <HeadVoice onHeadState={setVoiceHeadState} onHeadLevel={setVoiceLevel} />
 
             <form
               className="companion-compose"
@@ -1847,6 +1926,7 @@ function CompanionApp() {
           </>
         )}
       </section>
+      <AgentSummonLayer variant="companion" />
     </main>
   );
 }

@@ -1,4 +1,5 @@
 import { crawlSite, toHermesContext } from "./crawler.mjs";
+import { planScanToBrain } from "./scan-to-brain.mjs";
 
 const thread = document.querySelector("#thread");
 const form = document.querySelector("#ask-form");
@@ -141,10 +142,107 @@ function showCrawl(result) {
   scanProgress.value = result.visited;
 }
 
+// --- Right-click scan-to-Brain: single page only, preview before save ---
+// Flow: right-click "Scan page to Brain…" → bounded single-page crawl
+// (crawlSite, maxPages=1, maxDepth=0) → local preview → desktop preview
+// check (already in Brain?) → Confirm adds it, Cancel saves nothing.
+// No scan or save happens on panel open or on browsing, only here.
+const brainStatus = document.querySelector("#brain-status");
+const brainPreviewEl = document.querySelector("#brain-preview");
+const brainPreviewTitle = document.querySelector("#brain-preview-title");
+const brainPreviewText = document.querySelector("#brain-preview-text");
+const brainSaveStatus = document.querySelector("#brain-save-status");
+const confirmBrainButton = document.querySelector("#confirm-brain");
+let brainPreview = null;
+
+function showBrainPreview(plan) {
+  brainPreview = plan.preview;
+  brainPreviewTitle.textContent = plan.preview.title;
+  brainPreviewText.textContent =
+    (plan.preview.truncated ? "(Preview truncated to 6,000 characters.)\n\n" : "") + plan.preview.previewText;
+  brainPreviewEl.hidden = false;
+  if (plan.stage === "duplicate") {
+    brainStatus.textContent = "This page is already in the Brain, so it will not be added again.";
+    confirmBrainButton.disabled = true;
+  } else {
+    brainStatus.textContent = "Preview ready. Confirm to add this page to the Brain, or Cancel to save nothing.";
+    confirmBrainButton.disabled = false;
+  }
+  brainSaveStatus.textContent = "";
+}
+
+async function runScanToBrain(pending) {
+  brainStatus.textContent = "Scanning just this page… (same origin, GET only, robots.txt checked)";
+  brainPreviewEl.hidden = true;
+  brainPreview = null;
+  try {
+    // Single-page mode of the existing crawler: no link following.
+    const result = await crawlSite(pending.url, { maxPages: 1, maxDepth: 0 });
+    const page = result.pages[0];
+    if (!page?.text?.trim()) throw new Error("This page has no readable text to preview.");
+    const plan = planScanToBrain({ title: page.title || pending.title || "", url: page.url, text: page.text, documents: [] });
+    // Desktop preview check: the desktop knows the real Brain contents.
+    try {
+      const checked = await nativeSend({ type: "browser-scan-to-brain-preview", preview: plan.preview });
+      const body = checked.body ? JSON.parse(checked.body) : {};
+      if (body.alreadyInBrain) {
+        showBrainPreview({ ...plan, stage: "duplicate" });
+        return;
+      }
+    } catch {
+      // Desktop not running: still show the local preview, but Confirm will
+      // report that the desktop app must be open. Nothing is saved yet.
+      brainStatus.textContent = "Preview ready, but the desktop app is not connected — open Robot Orchestra before confirming.";
+    }
+    showBrainPreview(plan);
+  } catch (error) {
+    brainStatus.textContent = error.message || "The page scan could not complete.";
+  }
+}
+
+confirmBrainButton.addEventListener("click", async () => {
+  if (!brainPreview) return;
+  confirmBrainButton.disabled = true;
+  brainSaveStatus.textContent = "Adding confirmed preview to the Brain…";
+  try {
+    const result = await nativeSend({ type: "browser-scan-to-brain-confirm", preview: brainPreview, explicitConsent: true });
+    const body = result.body ? JSON.parse(result.body) : {};
+    brainSaveStatus.textContent = body.alreadyInBrain
+      ? "This page is already in the Brain, so it was not added again."
+      : "Added to the local Brain.";
+  } catch (error) {
+    brainSaveStatus.textContent = error.message;
+  } finally {
+    confirmBrainButton.disabled = false;
+  }
+});
+document.querySelector("#cancel-brain").addEventListener("click", () => {
+  // Cancel = never call confirm. Nothing was saved; the preview is dropped.
+  brainPreview = null;
+  brainPreviewEl.hidden = true;
+  brainStatus.textContent = "Cancelled — nothing was saved to the Brain.";
+  brainSaveStatus.textContent = "";
+});
+document.querySelector("#clear-brain").addEventListener("click", () => {
+  brainPreview = null;
+  brainPreviewEl.hidden = true;
+  brainStatus.textContent = "No Brain scan running.";
+  brainSaveStatus.textContent = "";
+});
+
 // Cache the active tab before a scan click so the permission request itself
 // stays directly inside the user's click gesture.
 async function initializePanel() {
   try {
+    const { pendingScanToBrain } = await chrome.storage.session.get("pendingScanToBrain");
+    const [brainTab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+    if (pendingScanToBrain && brainTab?.id === pendingScanToBrain.tabId) {
+      await chrome.storage.session.remove("pendingScanToBrain");
+      titleEl.textContent = pendingScanToBrain.title || "Untitled page";
+      urlEl.textContent = pendingScanToBrain.url;
+      await runScanToBrain(pendingScanToBrain);
+      return;
+    }
     const { pendingScan } = await chrome.storage.session.get("pendingScan");
     const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
     if (pendingScan && tab?.id === pendingScan.tabId) {

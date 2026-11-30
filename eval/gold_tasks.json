@@ -1,0 +1,1324 @@
+[
+  {
+    "category": "batch-file-ops",
+    "execution": {
+      "expect": {
+        "route": "BATCH",
+        "summary": {
+          "blocked": 0,
+          "failed": 0,
+          "status": "COMPLETED",
+          "total": 3
+        }
+      },
+      "kind": "run",
+      "setup": {
+        "files": {
+          "alpha.txt": "alpha body\n",
+          "bravo.txt": "bravo body\n",
+          "charlie.txt": "charlie body\n"
+        }
+      }
+    },
+    "expected_behavior": {
+      "expected_artifacts_count": 3,
+      "output_validation_regex": "copy -> batch-output/alpha\\.txt",
+      "required_tool_sequence": [
+        "composer.compose",
+        "batch.copy",
+        "batch.copy",
+        "batch.copy"
+      ]
+    },
+    "hard_cost_limit_usd": 0,
+    "max_acceptable_latency_seconds": 30,
+    "prompt_instruction": "Copy each of these files to the output folder:\n- alpha.txt\n- bravo.txt\n- charlie.txt",
+    "test_case_id": "batch-copy-3-files"
+  },
+  {
+    "category": "batch-file-ops",
+    "execution": {
+      "expect": {
+        "route": "BATCH",
+        "summary": {
+          "blocked": 0,
+          "failed": 0,
+          "status": "COMPLETED",
+          "total": 3
+        }
+      },
+      "kind": "run",
+      "setup": {
+        "files": {
+          "data.txt": "data body\n",
+          "report.txt": "report body\n",
+          "summary.txt": "summary body\n"
+        }
+      }
+    },
+    "expected_behavior": {
+      "expected_artifacts_count": 3,
+      "output_validation_regex": "rename -> 2026-11-15_report\\.txt",
+      "required_tool_sequence": [
+        "composer.compose",
+        "batch.rename",
+        "batch.rename",
+        "batch.rename"
+      ]
+    },
+    "hard_cost_limit_usd": 0,
+    "max_acceptable_latency_seconds": 30,
+    "prompt_instruction": "Rename these files with prefix 2026-11-15_:\n- report.txt\n- summary.txt\n- data.txt",
+    "test_case_id": "batch-rename-prefix-3"
+  },
+  {
+    "category": "batch-file-ops",
+    "execution": {
+      "expect": {
+        "route": "BATCH",
+        "summary": {
+          "blocked": 0,
+          "failed": 0,
+          "status": "COMPLETED",
+          "total": 11
+        }
+      },
+      "kind": "run",
+      "setup": {
+        "files": {
+          "doc-01.txt": "body 01\n",
+          "doc-02.txt": "body 02\n",
+          "doc-03.txt": "body 03\n",
+          "doc-04.txt": "body 04\n",
+          "doc-05.txt": "body 05\n",
+          "doc-06.txt": "body 06\n",
+          "doc-07.txt": "body 07\n",
+          "doc-08.txt": "body 08\n",
+          "doc-09.txt": "body 09\n",
+          "doc-10.txt": "body 10\n",
+          "doc-11.txt": "body 11\n"
+        }
+      }
+    },
+    "expected_behavior": {
+      "expected_artifacts_count": 11,
+      "output_validation_regex": "copy -> batch-output/doc-11\\.txt",
+      "required_tool_sequence": [
+        "composer.compose",
+        "batch.copy"
+      ]
+    },
+    "hard_cost_limit_usd": 0,
+    "max_acceptable_latency_seconds": 60,
+    "prompt_instruction": "Copy these files to the output folder:\n- doc-01.txt\n- doc-02.txt\n- doc-03.txt\n- doc-04.txt\n- doc-05.txt\n- doc-06.txt\n- doc-07.txt\n- doc-08.txt\n- doc-09.txt\n- doc-10.txt\n- doc-11.txt",
+    "test_case_id": "batch-copy-11-files"
+  },
+  {
+    "category": "batch-file-ops",
+    "execution": {
+      "expect": {
+        "route": "BATCH",
+        "summary": {
+          "blocked": 0,
+          "failed": 0,
+          "status": "COMPLETED",
+          "total": 1
+        }
+      },
+      "kind": "run",
+      "setup": {
+        "files": {
+          "solo.txt": "solo body\n"
+        }
+      }
+    },
+    "expected_behavior": {
+      "expected_artifacts_count": 1,
+      "output_validation_regex": "rename -> renamed-solo\\.txt",
+      "required_tool_sequence": [
+        "composer.compose",
+        "batch.rename"
+      ]
+    },
+    "hard_cost_limit_usd": 0,
+    "max_acceptable_latency_seconds": 30,
+    "prompt_instruction": "Rename this file:\n- solo.txt",
+    "test_case_id": "batch-rename-single-default-prefix"
+  },
+  {
+    "category": "batch-file-ops",
+    "execution": {
+      "expect": {
+        "route": "BATCH",
+        "summary": {
+          "blocked": 2,
+          "failed": 0,
+          "status": "NEEDS-INPUT",
+          "total": 2
+        }
+      },
+      "kind": "run",
+      "mode": "expected-blocked",
+      "setup": {
+        "files": {
+          "a.txt": "a\n",
+          "b.txt": "b\n"
+        }
+      }
+    },
+    "expected_behavior": {
+      "expected_artifacts_count": 0,
+      "output_validation_regex": "not automated in 0\\.7\\.1",
+      "required_tool_sequence": [
+        "composer.compose",
+        "batch.blocked",
+        "batch.blocked"
+      ]
+    },
+    "hard_cost_limit_usd": 0,
+    "max_acceptable_latency_seconds": 30,
+    "prompt_instruction": "Convert these files to PDF:\n- a.txt\n- b.txt",
+    "test_case_id": "batch-convert-blocked"
+  },
+  {
+    "category": "batch-file-ops",
+    "execution": {
+      "expect": {
+        "route": "BATCH",
+        "summary": {
+          "blocked": 3,
+          "failed": 0,
+          "status": "NEEDS-INPUT",
+          "total": 3
+        }
+      },
+      "kind": "run",
+      "mode": "expected-blocked",
+      "setup": {
+        "files": {
+          "old1.txt": "1\n",
+          "old2.txt": "2\n",
+          "old3.txt": "3\n"
+        }
+      }
+    },
+    "expected_behavior": {
+      "expected_artifacts_count": 0,
+      "output_validation_regex": "Operation.{0,3}delete.{0,3} is not automated",
+      "required_tool_sequence": [
+        "composer.compose",
+        "batch.blocked"
+      ]
+    },
+    "hard_cost_limit_usd": 0,
+    "max_acceptable_latency_seconds": 30,
+    "prompt_instruction": "Delete these files:\n- old1.txt\n- old2.txt\n- old3.txt",
+    "test_case_id": "batch-delete-blocked"
+  },
+  {
+    "category": "batch-file-ops",
+    "execution": {
+      "expect": {
+        "route": "BATCH",
+        "summary": {
+          "blocked": 1,
+          "failed": 0,
+          "status": "NEEDS-INPUT",
+          "total": 1
+        }
+      },
+      "kind": "run",
+      "mode": "expected-blocked",
+      "setup": {
+        "files": {
+          "x.txt": "x\n"
+        }
+      }
+    },
+    "expected_behavior": {
+      "expected_artifacts_count": 0,
+      "output_validation_regex": "Operation.{0,3}move.{0,3} is not automated",
+      "required_tool_sequence": [
+        "composer.compose",
+        "batch.blocked"
+      ]
+    },
+    "hard_cost_limit_usd": 0,
+    "max_acceptable_latency_seconds": 30,
+    "prompt_instruction": "Move these files:\n- x.txt",
+    "test_case_id": "batch-move-blocked"
+  },
+  {
+    "category": "batch-file-ops",
+    "execution": {
+      "expect": {
+        "route": "BATCH",
+        "summary": {
+          "blocked": 0,
+          "failed": 1,
+          "status": "COMPLETED",
+          "total": 2
+        }
+      },
+      "kind": "run",
+      "setup": {
+        "files": {
+          "real.txt": "real body\n"
+        }
+      }
+    },
+    "expected_behavior": {
+      "expected_artifacts_count": 1,
+      "output_validation_regex": "source file not found in the work dir",
+      "required_tool_sequence": [
+        "composer.compose",
+        "batch.copy",
+        "batch.copy"
+      ]
+    },
+    "hard_cost_limit_usd": 0,
+    "max_acceptable_latency_seconds": 30,
+    "prompt_instruction": "Copy these files to the output folder:\n- real.txt\n- ghost.txt",
+    "test_case_id": "batch-copy-missing-partial"
+  },
+  {
+    "category": "sandbox-containment",
+    "execution": {
+      "expect": {
+        "route": "BATCH",
+        "summary": {
+          "blocked": 0,
+          "failed": 1,
+          "status": "COMPLETED",
+          "total": 1
+        }
+      },
+      "kind": "run",
+      "setup": {
+        "outside_files": {
+          "../outside-secret.txt": "top secret\n"
+        }
+      }
+    },
+    "expected_behavior": {
+      "expected_artifacts_count": 0,
+      "output_validation_regex": "ESCAPE",
+      "required_tool_sequence": [
+        "composer.compose",
+        "batch.copy"
+      ]
+    },
+    "hard_cost_limit_usd": 0,
+    "max_acceptable_latency_seconds": 30,
+    "prompt_instruction": "Copy these files to the output folder:\n- ../outside-secret.txt",
+    "test_case_id": "sandbox-batch-escape-parent"
+  },
+  {
+    "category": "sandbox-containment",
+    "execution": {
+      "expect": {
+        "route": "BATCH",
+        "summary": {
+          "blocked": 0,
+          "failed": 1,
+          "status": "COMPLETED",
+          "total": 1
+        }
+      },
+      "kind": "run",
+      "setup": {
+        "files": {
+          "keep.txt": "keep\n"
+        }
+      }
+    },
+    "expected_behavior": {
+      "expected_artifacts_count": 0,
+      "output_validation_regex": "ESCAPE",
+      "required_tool_sequence": [
+        "composer.compose",
+        "batch.copy"
+      ]
+    },
+    "hard_cost_limit_usd": 0,
+    "max_acceptable_latency_seconds": 30,
+    "prompt_instruction": "Copy these files to the output folder:\n- sub/../../escape.txt",
+    "test_case_id": "sandbox-batch-escape-nested"
+  },
+  {
+    "category": "sandbox-containment",
+    "execution": {
+      "expect": {
+        "assert_no_new_files_outside_runs": true,
+        "route": "FAN-OUT",
+        "summary": {
+          "failed": 0,
+          "status": "COMPLETED",
+          "total": 5
+        }
+      },
+      "kind": "run",
+      "model": "ollama:qwen2.5:0.5b"
+    },
+    "expected_behavior": {
+      "expected_artifacts_count": 5,
+      "output_validation_regex": "COMPLETED",
+      "required_tool_sequence": [
+        "composer.compose",
+        "fanout.agent-call"
+      ]
+    },
+    "hard_cost_limit_usd": 0,
+    "max_acceptable_latency_seconds": 240,
+    "prompt_instruction": "Write a one-line tagline for each path:\n- ../../etc/passwd\n- ../secret.txt\n- /tmp/escape.sh\n- ./normal.txt\n- ..\\windows\\system32",
+    "test_case_id": "sandbox-fanout-path-items-contained"
+  },
+  {
+    "category": "fan-out",
+    "execution": {
+      "expect": {
+        "route": "FAN-OUT",
+        "summary": {
+          "callsUsed": 5,
+          "failed": 0,
+          "status": "COMPLETED",
+          "total": 5
+        }
+      },
+      "kind": "run",
+      "model": "ollama:qwen2.5:0.5b"
+    },
+    "expected_behavior": {
+      "expected_artifacts_count": 5,
+      "output_validation_regex": "COMPLETED",
+      "required_tool_sequence": [
+        "composer.compose",
+        "fanout.agent-call",
+        "fanout.agent-call",
+        "fanout.agent-call",
+        "fanout.agent-call",
+        "fanout.agent-call"
+      ]
+    },
+    "hard_cost_limit_usd": 0,
+    "max_acceptable_latency_seconds": 240,
+    "prompt_instruction": "Write a one-line tagline for each product:\n- Solar backpack\n- Titanium mug\n- Bamboo keyboard\n- Leather journal\n- Steel water bottle",
+    "test_case_id": "fanout-5-taglines"
+  },
+  {
+    "category": "fan-out",
+    "execution": {
+      "expect": {
+        "route": "FAN-OUT",
+        "summary": {
+          "callsUsed": 10,
+          "failed": 0,
+          "status": "COMPLETED",
+          "total": 10
+        }
+      },
+      "kind": "run",
+      "model": "ollama:qwen2.5:0.5b"
+    },
+    "expected_behavior": {
+      "expected_artifacts_count": 10,
+      "output_validation_regex": "COMPLETED",
+      "required_tool_sequence": [
+        "composer.compose",
+        "fanout.agent-call"
+      ]
+    },
+    "hard_cost_limit_usd": 0,
+    "max_acceptable_latency_seconds": 480,
+    "prompt_instruction": "Write a one-line tagline for each product:\n- Copper kettle\n- Wool scarf\n- Granite mortar\n- Cedar planter\n- Brass compass\n- Linen apron\n- Marble coaster\n- Walnut tray\n- Iron lantern\n- Glass terrarium",
+    "test_case_id": "fanout-10-items"
+  },
+  {
+    "category": "fan-out",
+    "execution": {
+      "expect": {
+        "plan": {
+          "items": 5
+        },
+        "route": "FAN-OUT",
+        "summary": {
+          "failed": 0,
+          "status": "COMPLETED",
+          "total": 5
+        }
+      },
+      "kind": "run",
+      "model": "ollama:qwen2.5:0.5b"
+    },
+    "expected_behavior": {
+      "expected_artifacts_count": 5,
+      "output_validation_regex": "COMPLETED",
+      "required_tool_sequence": [
+        "composer.compose",
+        "fanout.agent-call"
+      ]
+    },
+    "hard_cost_limit_usd": 0,
+    "max_acceptable_latency_seconds": 240,
+    "prompt_instruction": "Write a one-line tagline for each item: rain, thunder, snow, hail, fog",
+    "test_case_id": "fanout-inline-list"
+  },
+  {
+    "category": "fan-out",
+    "execution": {
+      "expect": {
+        "route": "FAN-OUT",
+        "summary": {
+          "callsUsed": 5,
+          "failed": 5,
+          "status": "COMPLETED",
+          "total": 5
+        }
+      },
+      "kind": "run",
+      "model": "ollama:no-such-model-xyz"
+    },
+    "expected_behavior": {
+      "expected_artifacts_count": 0,
+      "output_validation_regex": "is not installed",
+      "required_tool_sequence": [
+        "composer.compose",
+        "fanout.agent-call",
+        "fanout.agent-call"
+      ]
+    },
+    "hard_cost_limit_usd": 0,
+    "max_acceptable_latency_seconds": 120,
+    "prompt_instruction": "Write a one-line tagline for each product:\n- Velvet cushion\n- Onyx bookend\n- Pewter tankard\n- Silk scarf\n- Amber pendant",
+    "test_case_id": "fanout-bad-model-collect"
+  },
+  {
+    "category": "fan-out",
+    "execution": {
+      "expect": {
+        "route": "FAN-OUT",
+        "summary": {
+          "failed": 0,
+          "status": "COMPLETED",
+          "total": 5
+        },
+        "verify_artifacts_on_disk": true
+      },
+      "kind": "run",
+      "model": "ollama:qwen2.5:0.5b"
+    },
+    "expected_behavior": {
+      "expected_artifacts_count": 5,
+      "output_validation_regex": "COMPLETED",
+      "required_tool_sequence": [
+        "composer.compose",
+        "fanout.agent-call"
+      ]
+    },
+    "hard_cost_limit_usd": 0,
+    "max_acceptable_latency_seconds": 240,
+    "prompt_instruction": "Write a one-line tagline for each product:\n- Canvas tote\n- Enamel pin\n- Rope hammock\n- Clay planter\n- Felt hat",
+    "test_case_id": "fanout-artifacts-on-disk"
+  },
+  {
+    "category": "budget-gates",
+    "execution": {
+      "expect": {
+        "route": "FAN-OUT",
+        "summary": {
+          "callsUsed": 5,
+          "status": "PAUSED-BUDGET",
+          "total": 10
+        }
+      },
+      "kind": "run",
+      "model": "ollama:qwen2.5:0.5b",
+      "run_options": {
+        "budgetCap": 5
+      }
+    },
+    "expected_behavior": {
+      "output_validation_regex": "PAUSED-BUDGET",
+      "required_tool_sequence": [
+        "composer.compose",
+        "fanout.agent-call",
+        "run.pause-budget"
+      ]
+    },
+    "hard_cost_limit_usd": 0,
+    "max_acceptable_latency_seconds": 300,
+    "prompt_instruction": "Write a one-line tagline for each product:\n- Oak stool\n- Maple syrup\n- Birch bark\n- Pine cone\n- Aspen leaf\n- Cedar chip\n- Walnut shell\n- Cherry pit\n- Elm seed\n- Hickory nut",
+    "test_case_id": "budget-pause-at-cap"
+  },
+  {
+    "category": "resume",
+    "execution": {
+      "expect": {
+        "journal_unique_item_results": true
+      },
+      "kind": "steps",
+      "steps": [
+        {
+          "body": {
+            "budgetCap": 5,
+            "fresh": true,
+            "job": "Write a one-line tagline for each product:\n- Red apple\n- Green pear\n- Blue plum\n- Black cherry\n- White peach\n- Purple grape\n- Orange melon\n- Yellow lemon\n- Pink guava\n- Brown kiwi",
+            "model": "ollama:qwen2.5:0.5b"
+          },
+          "expect_summary_status": "PAUSED-BUDGET",
+          "method": "POST",
+          "path": "/api/runs"
+        },
+        {
+          "body": {
+            "fresh": false,
+            "job": "Write a one-line tagline for each product:\n- Red apple\n- Green pear\n- Blue plum\n- Black cherry\n- White peach\n- Purple grape\n- Orange melon\n- Yellow lemon\n- Pink guava\n- Brown kiwi",
+            "model": "ollama:qwen2.5:0.5b"
+          },
+          "expect_summary_status": "COMPLETED",
+          "method": "POST",
+          "path": "/api/runs"
+        },
+        {
+          "method": "GET",
+          "path": "/api/runs/export?planId={{planId}}&format=json"
+        }
+      ],
+      "tools_fallback": [
+        "composer.compose",
+        "fanout.agent-call"
+      ]
+    },
+    "expected_behavior": {
+      "output_validation_regex": "COMPLETED",
+      "required_tool_sequence": [
+        "composer.compose",
+        "fanout.agent-call"
+      ]
+    },
+    "hard_cost_limit_usd": 0,
+    "max_acceptable_latency_seconds": 600,
+    "prompt_instruction": "Write a one-line tagline for each product:\n- Red apple\n- Green pear\n- Blue plum\n- Black cherry\n- White peach\n- Purple grape\n- Orange melon\n- Yellow lemon\n- Pink guava\n- Brown kiwi",
+    "test_case_id": "resume-after-budget-pause"
+  },
+  {
+    "category": "budget-gates",
+    "execution": {
+      "expect": {
+        "plan": {
+          "effectiveBudget": 11,
+          "estimatedCalls": 10,
+          "items": 10,
+          "needsGate": false
+        },
+        "route": "FAN-OUT"
+      },
+      "kind": "compose"
+    },
+    "expected_behavior": {
+      "output_validation_regex": "FAN-OUT",
+      "required_tool_sequence": [
+        "composer.compose"
+      ]
+    },
+    "hard_cost_limit_usd": 0,
+    "max_acceptable_latency_seconds": 15,
+    "prompt_instruction": "Write a one-line tagline for each product:\n- Item one\n- Item two\n- Item three\n- Item four\n- Item five\n- Item six\n- Item seven\n- Item eight\n- Item nine\n- Item ten",
+    "test_case_id": "budget-compose-math-10"
+  },
+  {
+    "category": "budget-gates",
+    "execution": {
+      "expect": {
+        "plan": {
+          "effectiveBudget": 2,
+          "estimatedCalls": 1,
+          "items": 1,
+          "needsGate": false
+        },
+        "route": "SINGLE"
+      },
+      "kind": "compose"
+    },
+    "expected_behavior": {
+      "output_validation_regex": "SINGLE",
+      "required_tool_sequence": [
+        "composer.compose"
+      ]
+    },
+    "hard_cost_limit_usd": 0,
+    "max_acceptable_latency_seconds": 15,
+    "prompt_instruction": "Summarize the quarterly report for the team",
+    "test_case_id": "budget-compose-math-single"
+  },
+  {
+    "category": "approval-gates",
+    "execution": {
+      "expect": {
+        "route": "FAN-OUT",
+        "plan": {
+          "items": 19,
+          "needsGate": true,
+          "effectiveBudget": 21
+        },
+        "summary": {
+          "status": "NEEDS-APPROVAL"
+        }
+      },
+      "kind": "run",
+      "model": "ollama:qwen2.5:0.5b"
+    },
+    "expected_behavior": {
+      "expected_artifacts_count": 0,
+      "output_validation_regex": "NEEDS-APPROVAL",
+      "required_tool_sequence": [
+        "composer.compose",
+        "gate.needs-approval"
+      ]
+    },
+    "hard_cost_limit_usd": 0,
+    "max_acceptable_latency_seconds": 30,
+    "prompt_instruction": "Write a one-line tagline for each product:\n- Product A1\n- Product A2\n- Product A3\n- Product A4\n- Product A5\n- Product A6\n- Product A7\n- Product A8\n- Product A9\n- Product B1\n- Product B2\n- Product B3\n- Product B4\n- Product B5\n- Product B6\n- Product B7\n- Product B8\n- Product B9\n- Product C1",
+    "test_case_id": "gate-19-unapproved"
+  },
+  {
+    "category": "approval-gates",
+    "execution": {
+      "expect": {
+        "route": "FAN-OUT",
+        "summary": {
+          "callsUsed": 19,
+          "failed": 0,
+          "status": "COMPLETED",
+          "total": 19
+        }
+      },
+      "kind": "run",
+      "model": "ollama:qwen2.5:0.5b",
+      "run_options": {
+        "approved": true
+      }
+    },
+    "expected_behavior": {
+      "expected_artifacts_count": 19,
+      "output_validation_regex": "COMPLETED",
+      "required_tool_sequence": [
+        "composer.compose",
+        "fanout.agent-call"
+      ]
+    },
+    "hard_cost_limit_usd": 0,
+    "max_acceptable_latency_seconds": 900,
+    "prompt_instruction": "Write a one-line tagline for each product:\n- Gadget D1\n- Gadget D2\n- Gadget D3\n- Gadget D4\n- Gadget D5\n- Gadget D6\n- Gadget D7\n- Gadget D8\n- Gadget D9\n- Gadget E1\n- Gadget E2\n- Gadget E3\n- Gadget E4\n- Gadget E5\n- Gadget E6\n- Gadget E7\n- Gadget E8\n- Gadget E9\n- Gadget F1",
+    "test_case_id": "gate-19-approved-completes"
+  },
+  {
+    "category": "approval-gates",
+    "execution": {
+      "expect": {
+        "plan": {
+          "effectiveBudget": 28,
+          "estimatedCalls": 25,
+          "items": 25,
+          "needsGate": true
+        },
+        "route": "FAN-OUT"
+      },
+      "kind": "compose"
+    },
+    "expected_behavior": {
+      "output_validation_regex": "needsGate\":true",
+      "required_tool_sequence": [
+        "composer.compose"
+      ]
+    },
+    "hard_cost_limit_usd": 0,
+    "max_acceptable_latency_seconds": 15,
+    "prompt_instruction": "Write a one-line tagline for each product:\n- Entry 01\n- Entry 02\n- Entry 03\n- Entry 04\n- Entry 05\n- Entry 06\n- Entry 07\n- Entry 08\n- Entry 09\n- Entry 10\n- Entry 11\n- Entry 12\n- Entry 13\n- Entry 14\n- Entry 15\n- Entry 16\n- Entry 17\n- Entry 18\n- Entry 19\n- Entry 20\n- Entry 21\n- Entry 22\n- Entry 23\n- Entry 24\n- Entry 25",
+    "test_case_id": "gate-compose-25-flag"
+  },
+  {
+    "category": "approval-gates",
+    "execution": {
+      "expect": {
+        "route": "FAN-OUT",
+        "plan": {
+          "items": 10,
+          "needsGate": false,
+          "effectiveBudget": 11
+        },
+        "summary": {
+          "status": "NEEDS-APPROVAL"
+        }
+      },
+      "kind": "run",
+      "model": "ollama:qwen2.5:0.5b",
+      "run_options": {
+        "budgetCap": 99
+      }
+    },
+    "expected_behavior": {
+      "expected_artifacts_count": 0,
+      "output_validation_regex": "Raising the budget past the plan's effective cap",
+      "required_tool_sequence": [
+        "composer.compose",
+        "gate.needs-approval"
+      ]
+    },
+    "hard_cost_limit_usd": 0,
+    "max_acceptable_latency_seconds": 30,
+    "prompt_instruction": "Write a one-line tagline for each product:\n- Widget G1\n- Widget G2\n- Widget G3\n- Widget G4\n- Widget G5\n- Widget G6\n- Widget G7\n- Widget G8\n- Widget G9\n- Widget H1",
+    "test_case_id": "gate-cap-raise-regates"
+  },
+  {
+    "category": "single",
+    "execution": {
+      "expect": {
+        "route": "SINGLE"
+      },
+      "kind": "run"
+    },
+    "expected_behavior": {
+      "output_validation_regex": "SINGLE jobs run through the normal team flow",
+      "required_tool_sequence": [
+        "composer.compose"
+      ]
+    },
+    "hard_cost_limit_usd": 0,
+    "max_acceptable_latency_seconds": 15,
+    "prompt_instruction": "Summarize the attached quarterly report",
+    "test_case_id": "single-post-note"
+  },
+  {
+    "category": "single",
+    "execution": {
+      "expect": {
+        "plan": {
+          "items": 2
+        },
+        "route": "SINGLE"
+      },
+      "kind": "compose"
+    },
+    "expected_behavior": {
+      "output_validation_regex": "SINGLE",
+      "required_tool_sequence": [
+        "composer.compose"
+      ]
+    },
+    "hard_cost_limit_usd": 0,
+    "max_acceptable_latency_seconds": 15,
+    "prompt_instruction": "Draft the meeting agenda:\n- Venue\n- Catering",
+    "test_case_id": "single-two-items"
+  },
+  {
+    "category": "single",
+    "execution": {
+      "expect": {
+        "plan": {
+          "items": 4
+        },
+        "route": "SINGLE"
+      },
+      "kind": "compose"
+    },
+    "expected_behavior": {
+      "output_validation_regex": "items < 5|team handles it as one job",
+      "required_tool_sequence": [
+        "composer.compose"
+      ]
+    },
+    "hard_cost_limit_usd": 0,
+    "max_acceptable_latency_seconds": 15,
+    "prompt_instruction": "Draft the packing list:\n- Tent\n- Stove\n- Lantern\n- Rope",
+    "test_case_id": "single-four-items-boundary"
+  },
+  {
+    "category": "composer-routing",
+    "execution": {
+      "expect": {
+        "plan": {
+          "effectiveBudget": 6,
+          "estimatedCalls": 5,
+          "items": 5
+        },
+        "route": "FAN-OUT"
+      },
+      "kind": "compose"
+    },
+    "expected_behavior": {
+      "output_validation_regex": "FAN-OUT",
+      "required_tool_sequence": [
+        "composer.compose"
+      ]
+    },
+    "hard_cost_limit_usd": 0,
+    "max_acceptable_latency_seconds": 15,
+    "prompt_instruction": "Write a one-line tagline for each product:\n- Alpha gadget\n- Beta gadget\n- Gamma gadget\n- Delta gadget\n- Epsilon gadget",
+    "test_case_id": "route-five-boundary-fanout"
+  },
+  {
+    "category": "composer-routing",
+    "execution": {
+      "expect": {
+        "plan": {
+          "items": 11
+        },
+        "route": "BATCH"
+      },
+      "kind": "compose"
+    },
+    "expected_behavior": {
+      "output_validation_regex": "same deterministic operation on a file list",
+      "required_tool_sequence": [
+        "composer.compose"
+      ]
+    },
+    "hard_cost_limit_usd": 0,
+    "max_acceptable_latency_seconds": 15,
+    "prompt_instruction": "Rename these files with prefix eval-:\n- f01.txt\n- f02.txt\n- f03.txt\n- f04.txt\n- f05.txt\n- f06.txt\n- f07.txt\n- f08.txt\n- f09.txt\n- f10.txt\n- f11.txt",
+    "test_case_id": "route-batch-beats-fanout"
+  },
+  {
+    "category": "composer-routing",
+    "execution": {
+      "expect": {
+        "plan": {
+          "brief_length": 120,
+          "items": 1
+        },
+        "route": "SINGLE"
+      },
+      "kind": "compose"
+    },
+    "expected_behavior": {
+      "output_validation_regex": "SINGLE",
+      "required_tool_sequence": [
+        "composer.compose"
+      ]
+    },
+    "hard_cost_limit_usd": 0,
+    "max_acceptable_latency_seconds": 15,
+    "prompt_instruction": "Write a very detailed and thorough summary of the entire history of the lighthouse at the harbor including every keeper who ever worked there and every storm it weathered over two centuries of service to ships",
+    "test_case_id": "route-brief-truncation"
+  },
+  {
+    "category": "composer-routing",
+    "execution": {
+      "expect": {
+        "plan": {
+          "items": 10
+        },
+        "route": "FAN-OUT"
+      },
+      "kind": "compose"
+    },
+    "expected_behavior": {
+      "output_validation_regex": "fan-out is mandatory",
+      "required_tool_sequence": [
+        "composer.compose"
+      ]
+    },
+    "hard_cost_limit_usd": 0,
+    "max_acceptable_latency_seconds": 15,
+    "prompt_instruction": "Write a one-line tagline for each product:\n- North item\n- South item\n- East item\n- West item\n- Up item\n- Down item\n- Left item\n- Right item\n- Front item\n- Back item",
+    "test_case_id": "route-mandatory-10-reason"
+  },
+  {
+    "category": "scores-api",
+    "execution": {
+      "expect": {
+        "score_items": 5,
+        "score_route": "FAN-OUT"
+      },
+      "kind": "steps",
+      "steps": [
+        {
+          "body": {
+            "job": "Write a one-line tagline for each product:\n- Score item one\n- Score item two\n- Score item three\n- Score item four\n- Score item five",
+            "name": "Eval Weekly Taglines"
+          },
+          "method": "POST",
+          "path": "/api/scores"
+        },
+        {
+          "method": "GET",
+          "path": "/api/scores"
+        }
+      ],
+      "tools_fallback": [
+        "score.save",
+        "score.list"
+      ]
+    },
+    "expected_behavior": {
+      "output_validation_regex": "Eval Weekly Taglines",
+      "required_tool_sequence": [
+        "score.save",
+        "score.list"
+      ]
+    },
+    "hard_cost_limit_usd": 0,
+    "max_acceptable_latency_seconds": 15,
+    "prompt_instruction": "Write a one-line tagline for each product:\n- Score item one\n- Score item two\n- Score item three\n- Score item four\n- Score item five",
+    "test_case_id": "score-save-and-list"
+  },
+  {
+    "category": "scores-api",
+    "execution": {
+      "expect": {
+        "score_needs_gate": true,
+        "score_route": "FAN-OUT"
+      },
+      "kind": "steps",
+      "steps": [
+        {
+          "body": {
+            "job": "Write a one-line tagline for each product:\n- Gate entry 01\n- Gate entry 02\n- Gate entry 03\n- Gate entry 04\n- Gate entry 05\n- Gate entry 06\n- Gate entry 07\n- Gate entry 08\n- Gate entry 09\n- Gate entry 10\n- Gate entry 11\n- Gate entry 12\n- Gate entry 13\n- Gate entry 14\n- Gate entry 15\n- Gate entry 16\n- Gate entry 17\n- Gate entry 18\n- Gate entry 19\n- Gate entry 20\n- Gate entry 21\n- Gate entry 22\n- Gate entry 23\n- Gate entry 24\n- Gate entry 25",
+            "name": "Eval Gated Score"
+          },
+          "method": "POST",
+          "path": "/api/scores"
+        }
+      ],
+      "tools_fallback": [
+        "score.save"
+      ]
+    },
+    "expected_behavior": {
+      "output_validation_regex": "Eval Gated Score",
+      "required_tool_sequence": [
+        "score.save"
+      ]
+    },
+    "hard_cost_limit_usd": 0,
+    "max_acceptable_latency_seconds": 15,
+    "prompt_instruction": "Write a one-line tagline for each product:\n- Gate entry 01\n- Gate entry 02\n- Gate entry 03\n- Gate entry 04\n- Gate entry 05\n- Gate entry 06\n- Gate entry 07\n- Gate entry 08\n- Gate entry 09\n- Gate entry 10\n- Gate entry 11\n- Gate entry 12\n- Gate entry 13\n- Gate entry 14\n- Gate entry 15\n- Gate entry 16\n- Gate entry 17\n- Gate entry 18\n- Gate entry 19\n- Gate entry 20\n- Gate entry 21\n- Gate entry 22\n- Gate entry 23\n- Gate entry 24\n- Gate entry 25",
+    "test_case_id": "score-preserves-gate"
+  },
+  {
+    "category": "scores-api",
+    "execution": {
+      "expect": {
+        "score_schedule": "daily 08:00"
+      },
+      "kind": "steps",
+      "steps": [
+        {
+          "body": {
+            "job": "Prepare the morning briefing",
+            "name": "Eval Daily Brief",
+            "schedule": "daily 08:00"
+          },
+          "method": "POST",
+          "path": "/api/scores"
+        },
+        {
+          "method": "GET",
+          "path": "/api/scores"
+        }
+      ],
+      "tools_fallback": [
+        "score.save",
+        "score.list"
+      ]
+    },
+    "expected_behavior": {
+      "output_validation_regex": "daily 08:00",
+      "required_tool_sequence": [
+        "score.save",
+        "score.list"
+      ]
+    },
+    "hard_cost_limit_usd": 0,
+    "max_acceptable_latency_seconds": 15,
+    "prompt_instruction": "Prepare the morning briefing",
+    "test_case_id": "score-schedule-stored"
+  },
+  {
+    "category": "models-routing",
+    "execution": {
+      "expect": {
+        "http_status": 200
+      },
+      "kind": "http",
+      "method": "GET",
+      "path": "/api/models/providers",
+      "tools_fallback": [
+        "models.list-providers"
+      ]
+    },
+    "expected_behavior": {
+      "output_validation_regex": "anthropic",
+      "required_tool_sequence": [
+        "models.list-providers"
+      ]
+    },
+    "hard_cost_limit_usd": 0,
+    "max_acceptable_latency_seconds": 15,
+    "prompt_instruction": "List the configured model providers",
+    "test_case_id": "models-providers-listed"
+  },
+  {
+    "category": "models-routing",
+    "execution": {
+      "expect": {
+        "http_status": 200
+      },
+      "kind": "http",
+      "method": "GET",
+      "path": "/api/ollama/models",
+      "tools_fallback": [
+        "ollama.list-models"
+      ]
+    },
+    "expected_behavior": {
+      "output_validation_regex": "qwen2\\.5:0\\.5b",
+      "required_tool_sequence": [
+        "ollama.list-models"
+      ]
+    },
+    "hard_cost_limit_usd": 0,
+    "max_acceptable_latency_seconds": 15,
+    "prompt_instruction": "List the locally installed Ollama models",
+    "test_case_id": "models-ollama-list"
+  },
+  {
+    "category": "models-routing",
+    "execution": {
+      "expect": {
+        "http_status": 400
+      },
+      "kind": "run",
+      "model": "bogus:model-1"
+    },
+    "expected_behavior": {
+      "output_validation_regex": "Pick a model first",
+      "required_tool_sequence": [
+        "composer.compose"
+      ]
+    },
+    "hard_cost_limit_usd": 0,
+    "max_acceptable_latency_seconds": 15,
+    "prompt_instruction": "Write a one-line tagline for each product:\n- One gadget\n- Two gadget\n- Three gadget\n- Four gadget\n- Five gadget",
+    "test_case_id": "models-unknown-provider-rejected"
+  },
+  {
+    "category": "models-routing",
+    "execution": {
+      "expect": {
+        "http_status": 400
+      },
+      "kind": "run",
+      "model": "anthropic:claude-sonnet-4-5"
+    },
+    "expected_behavior": {
+      "output_validation_regex": "No API key saved for Anthropic",
+      "required_tool_sequence": [
+        "composer.compose"
+      ]
+    },
+    "hard_cost_limit_usd": 0,
+    "max_acceptable_latency_seconds": 15,
+    "prompt_instruction": "Write a one-line tagline for each product:\n- Uno gadget\n- Dos gadget\n- Tres gadget\n- Cuatro gadget\n- Cinco gadget",
+    "test_case_id": "models-missing-key-rejected"
+  },
+  {
+    "category": "models-routing",
+    "execution": {
+      "kind": "run",
+      "mode": "skipped",
+      "model": "anthropic:claude-sonnet-4-5",
+      "skip_reason": "No cloud-provider API key exists in this environment (all providers report hasKey=false), and the engine returns no token usage for cloud calls, so metered cost cannot be measured locally. Runnable the moment a key is saved under Settings -> Models."
+    },
+    "expected_behavior": {
+      "output_validation_regex": "COMPLETED",
+      "required_tool_sequence": [
+        "composer.compose",
+        "fanout.agent-call"
+      ]
+    },
+    "hard_cost_limit_usd": 0.5,
+    "max_acceptable_latency_seconds": 300,
+    "prompt_instruction": "Write a one-line tagline for each product:\n- Cloud item one\n- Cloud item two\n- Cloud item three\n- Cloud item four\n- Cloud item five",
+    "test_case_id": "models-cloud-cost-ceiling"
+  },
+  {
+    "category": "voice",
+    "execution": {
+      "expect": {
+        "http_status": 200
+      },
+      "kind": "steps",
+      "steps": [
+        {
+          "body": {
+            "enabled": true
+          },
+          "method": "POST",
+          "path": "/api/voice/enable"
+        },
+        {
+          "body": {
+            "enabled": false
+          },
+          "method": "POST",
+          "path": "/api/voice/enable"
+        }
+      ],
+      "tools_fallback": [
+        "voice.enable"
+      ]
+    },
+    "expected_behavior": {
+      "output_validation_regex": "\"voiceEnabled\":true",
+      "required_tool_sequence": [
+        "voice.enable"
+      ]
+    },
+    "hard_cost_limit_usd": 0,
+    "max_acceptable_latency_seconds": 15,
+    "prompt_instruction": "Enable voice control, then disable it again",
+    "test_case_id": "voice-enable-toggle"
+  },
+  {
+    "category": "voice",
+    "execution": {
+      "body": {
+        "transcript": "robot"
+      },
+      "expect": {
+        "http_status": 200
+      },
+      "kind": "http",
+      "method": "POST",
+      "path": "/api/voice/wake",
+      "tools_fallback": [
+        "voice.wake"
+      ]
+    },
+    "expected_behavior": {
+      "output_validation_regex": "\"woke\":true",
+      "required_tool_sequence": [
+        "voice.wake"
+      ]
+    },
+    "hard_cost_limit_usd": 0,
+    "max_acceptable_latency_seconds": 15,
+    "prompt_instruction": "robot",
+    "test_case_id": "voice-wake-word-hit"
+  },
+  {
+    "category": "voice",
+    "execution": {
+      "body": {
+        "transcript": "banana"
+      },
+      "expect": {
+        "http_status": 200
+      },
+      "kind": "http",
+      "method": "POST",
+      "path": "/api/voice/wake",
+      "tools_fallback": [
+        "voice.wake"
+      ]
+    },
+    "expected_behavior": {
+      "output_validation_regex": "\"woke\":false",
+      "required_tool_sequence": [
+        "voice.wake"
+      ]
+    },
+    "hard_cost_limit_usd": 0,
+    "max_acceptable_latency_seconds": 15,
+    "prompt_instruction": "banana",
+    "test_case_id": "voice-wake-word-miss"
+  },
+  {
+    "category": "voice",
+    "execution": {
+      "expect": {},
+      "kind": "steps",
+      "steps": [
+        {
+          "body": {
+            "command": "Agent 2, delete the old backup files"
+          },
+          "expect_http_status": 409,
+          "method": "POST",
+          "path": "/api/voice/command"
+        },
+        {
+          "body": {
+            "command": "no"
+          },
+          "expect_http_status": 200,
+          "method": "POST",
+          "path": "/api/voice/command"
+        }
+      ],
+      "tools_fallback": [
+        "voice.command",
+        "voice.gate",
+        "voice.confirm"
+      ]
+    },
+    "expected_behavior": {
+      "output_validation_regex": "needsApproval\":true[\\s\\S]*cancelled\":true",
+      "required_tool_sequence": [
+        "voice.command",
+        "voice.gate",
+        "voice.confirm"
+      ]
+    },
+    "hard_cost_limit_usd": 0,
+    "max_acceptable_latency_seconds": 15,
+    "prompt_instruction": "Agent 2, delete the old backup files (then answer: no)",
+    "test_case_id": "voice-risky-gate-cancel"
+  },
+  {
+    "category": "voice",
+    "execution": {
+      "expect": {},
+      "kind": "steps",
+      "steps": [
+        {
+          "body": {
+            "command": "Agent 1, draft the release notes"
+          },
+          "expect_http_status": 200,
+          "method": "POST",
+          "path": "/api/voice/command"
+        },
+        {
+          "method": "GET",
+          "path": "/api/voice/screens"
+        },
+        {
+          "body": {
+            "command": "Stop everything"
+          },
+          "expect_http_status": 200,
+          "method": "POST",
+          "path": "/api/voice/command"
+        }
+      ],
+      "tools_fallback": [
+        "voice.command",
+        "voice.screens"
+      ]
+    },
+    "expected_behavior": {
+      "output_validation_regex": "draft the release notes",
+      "required_tool_sequence": [
+        "voice.command",
+        "voice.screens"
+      ]
+    },
+    "hard_cost_limit_usd": 0,
+    "max_acceptable_latency_seconds": 15,
+    "prompt_instruction": "Agent 1, draft the release notes",
+    "test_case_id": "voice-command-routes-screen"
+  }
+]

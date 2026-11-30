@@ -29,7 +29,7 @@ function createScreen(screens, id, job) {
   const screen = {
     id,
     job: String(job || ""),
-    status: "running", // running | paused | stopped | done | failed
+    status: "running", // running | paused | stopped | done | failed | takeover
     liveViewUrl: null, // set by the sandbox host when the stream is ready
     log: [],
     createdAt: new Date().toISOString(),
@@ -72,11 +72,21 @@ function stopAllScreens(screens) {
   return [...screens.values()];
 }
 
+function setScreenLiveView(screens, id, url) {
+  const screen = getScreen(screens, id);
+  if (!screen) return null;
+  screen.liveViewUrl = url || null;
+  screen.updatedAt = new Date().toISOString();
+  return screen;
+}
+function setScreenTakeover(screens, id) { return setScreenStatus(screens, id, "takeover"); }
+
 function listScreens(screens) {
   return [...screens.values()].map((s) => ({
     id: s.id,
     job: s.job,
     status: s.status,
+    liveViewUrl: s.liveViewUrl || null,
     lastLog: s.log.length ? s.log.at(-1).text : "",
   }));
 }
@@ -97,6 +107,8 @@ module.exports = {
   stopScreen,
   resumeScreen,
   stopAllScreens,
+  setScreenLiveView,
+  setScreenTakeover,
   listScreens,
   summaryForVoice,
 };

@@ -39,43 +39,13 @@
   <a href="#robot-heads-react-library">React library</a>
 </p>
 
-> **Windows app:** Download the latest per-user Windows installer (x64 or ARM64) from [GitHub Releases](https://github.com/EdgeAgent/robot-orchestra/releases/latest). Run the setup wizard, choose **Install**, and finish to launch; no administrator access is needed. The installer is unsigned, so Windows may show a SmartScreen warning. Chrome/Edge still require the separate one-time unpacked-extension step while store listings are pending. The app does not bundle Hermes or grant desktop-control permissions.
-
-## Robot Orchestra V2 — the paid expansion
-
-**V2 is out — $8.99, one time, at [getrobotorchestra.com](https://getrobotorchestra.com).** V2 is a paid add-on to this free release, unlocked with a real license key. Here is what the $8.99 adds:
-
-- **Premium Kokoro voices** — Roboto's premium spoken voice (the free builds use Piper)
-- **Scout Research** — the research feature
-- **Council sessions** — multi-agent sessions that work a question through to a consensus
-
-Why it's better: 0.7.2 can never be unlocked — its key system is only a placeholder, so there is nothing to buy for it. V2 has the real license key built in, so buying actually gets you something: Roboto sounds better with the premium Kokoro voices, Scout Research and Council sessions only exist as working features in V2, and the V2 browser-extension zip fixes a file the side panel needs that was missing from the 0.7.2 zip.
-
-Founding terms: $8.99 one time for the first 100 buyers, every update for a year included, and the unlock never expires. After the founding 100 are gone, V2 moves to $4.99/month for new buyers — that monthly price is not available yet. V2 is not a public download: buy it on the site and we email you the V2 download and your founding key, usually within a few hours. Everything in this free release stays free.
-
-## Current release — 0.7.2
-
-**[Download 0.7.2](https://github.com/EdgeAgent/robot-orchestra/releases/tag/v0.7.2)** — the Latest release on GitHub, and the same build served at [getrobotorchestra.com](https://getrobotorchestra.com).
-
-- Coordinator-led agent team — Roboto delegates to **Scout**, **Builder** and **Reviewer**, each working in its own watchable sandbox screen
-- **Ollama auto-connect** at startup — local-first, your machine does the thinking
-- **Approval pop-ups** — a plan big enough to need approval appears on screen with Accept / Decline; nothing runs until you say so
-- **In-app update notices** — the app tells you when a newer version is out (a notice only; it never downloads or installs anything by itself)
-- Windows installers for **x64** and **ARM64**, plus the companion browser extension (v0.3.0)
-
-| File | SHA-256 |
-| --- | --- |
-| `Robot-Orchestra-Setup-0.7.2-x64.exe` | `fdfac54fd0b5bbc95a18d68fcfa8fb598fb3f7c749f26089fba4abe0ff6a9cd2` |
-| `Robot-Orchestra-Setup-0.7.2-arm64.exe` | `cabaae1c158f849b32347e811640a0dbba0135c28ea8858edcb1855d4f9ebd8f` |
-| `Robot-Orchestra-Browser-Extension-0.3.0.zip` | `77af13bbbbdaa253a19f513af6d95646f5f880e620bd1f28c9567a14cffb29a7` |
-
-The installers are not code-signed yet, so Windows SmartScreen may warn on first run — signing is in progress.
+> **Windows app:** Download the latest per-user Windows x64 installer from [GitHub Releases](https://github.com/EdgeAgent/robot-orchestra/releases/latest). Run the setup wizard, choose **Install**, and finish to launch; no administrator access is needed. The installer is unsigned, so Windows may show a SmartScreen warning. Chrome/Edge still require the separate one-time unpacked-extension step while store listings are pending. The app does not bundle Hermes or grant desktop-control permissions.
 
 ## Robot Orchestra
 
 Robot Orchestra is a local-first Windows companion for connecting the character UI to **your** agent stack. Keep the full orchestra dashboard open, or drag the robot head anywhere on your desktop and tap **Ctrl+1** to open its compact copilot. The chat dock has six labeled sections: Chat, Tasks, Feed, Ideas, Goals and Artifacts. Tasks shows persisted task handoffs and returned updates; choosing **Continue** only drafts a follow-up and never reruns work automatically. A Brain workspace keeps a persistent next move, saved goals, model/cadence controls, activity signals and artifact references; planning is suggestions-only. Choose a local Ollama model for direct inference on this PC, or an OpenRouter zero-price model for tasks delegated through Hermes. In Chrome/Edge, explicitly scan a bounded number of same-origin pages, preview the extracted text, then choose whether to include it in a task. The optional Hugging Face live-voice panel streams audio only after you enable the mic, then sends the spoken task through the selected task model. The desktop bridge accepts only loopback service URLs.
 
-The Brain also includes a **local Knowledge library** for PDF, DOCX, XLSX/XLSM, text, CSV and related business files. Imported text is stored in the Windows per-user app-data folder. Search stays local; relevant excerpts are sent only to the selected model when **Use local Knowledge** is checked. A previously shared browser page can be saved to the Brain only via the explicit **Save shared page to Brain** action—there is no passive browser-history monitoring.
+The Brain also includes a **local Knowledge library** for PDF, DOCX, XLSX/XLSM, text, CSV and related business files. Imported text is stored in the Windows per-user app-data folder. Search stays local; relevant excerpts are sent only to the selected model when **Use local Knowledge** is checked. A previously shared browser page can be saved to the Brain only via the explicit **Save shared page to Brain** action—there is no passive browser-history monitoring. The same rule applies to right-click **Scan page to Brain…**: it scans just that one page (same origin, GET only, robots.txt checked, 800 KB / 6,000 characters), shows you a preview first, and only adds it to the Brain after you confirm — a page already in the Brain is reported instead of being added again, and Cancel saves nothing.
 
 <p align="center">
   <img src="site/public/robot-orchestra-brain.png" alt="Robot Orchestra Brain workspace with next move, ideas, goals, planning cadence, work feed and artifact shelf" width="100%" />
@@ -91,17 +61,17 @@ The Brain also includes a **local Knowledge library** for PDF, DOCX, XLSX/XLSM, 
 The floating head is the main agent. Voice is the control layer, screens are for watching.
 
 - **Talk to it:** say any wake word you choose (default: "robot"), then talk normally. The head listens, thinks, and talks back — mouth moving, lights, smile — no lip-sync needed, and the mic never auto-starts.
-- **Delegate by name or role:** "Outreach, draft outreach for London plumbers" goes to Agent 1. "Research, research competitors" goes to Agent 2. "Agent 1", "Agent 2", "Agent 3" still work as aliases. No name? The Boss picks by job.
-- **Watch live:** each agent gets its own sandbox screen inside Orchestra's own desktop environment — its own browser, its own terminal, its own log, its own live view (noVNC, loopback only). Say "Show Outreach" to pop that screen up, "Show all agents" to see them all, "Stop Research" to stop just that one.
+- **Delegate by name or role:** "Outreach, draft outreach for London plumbers" goes to Agent 1. "Research, research competitors" goes to Agent 2. "Agent 1", "Agent 2", "Agent 3" still work as aliases, and the name can appear anywhere in the sentence ("please ask Outreach to…"). "Scout" is an alias for the Research screen. Voice screen roles are job roles, not the Hermes specialist team: Outreach/Research screens are Scout-led work, Builder is Builder work, and Reviewer is not a voice screen — Reviewer is the approval gate before any ship. No name? The Boss picks by job.
+- **Watch live / take over:** each agent gets its own sandbox screen inside Orchestra's own desktop environment — its own browser, its own terminal, its own log, its own live view (noVNC, loopback only). A voice job now actually starts its sandbox in main.cjs and the screen gets its loopback noVNC URL; if the stream is not ready, that agent pauses instead of running blind. Say "Show Outreach" to pop that screen up, "Show all agents" to see them all, "Stop Research" to stop just that one, and "Take over Agent 1" to take split-screen control of that screen. The Voice control panel in the UI (site/src/VoiceControlPanel.tsx) has a visible Enable voice toggle — voice is off until you tap it, and the mic never auto-starts. Click-to-listen: click the robot head itself to start listening (that click is the consent), click again to stop, and click the head while a reply is unheard to hear it again without re-running the job — see apps/desktop/head-click.cjs.
 - **Approval gate, always:** send, ship, pay, or delete pauses and asks you by voice, with the exact job spoken back. Say "yes" to approve, "no" to cancel. No agent, no model, no learned rule can skip it.
 - **Sandbox host:** on Windows, agents run inside WSL2 (Hyper-V fallback), not on your main desktop. Agent 1 → `http://127.0.0.1:6081/vnc.html`, Agent 2 → `6082`, and so on. If a stream fails, that agent pauses — it never runs blind.
-- **Local voice server:** Moonshine (or Faster-Whisper) for speech-to-text, Piper for speech output, on `http://127.0.0.1:8765` only. No audio ever leaves your machine. Run `apps/desktop/scripts/setup-wsl2-sandbox.ps1` as Administrator to set up the WSL2 host, then start the voice server in WSL2.
+- **Local voice server:** Moonshine (or Faster-Whisper) for speech-to-text, Piper for speech output, on `http://127.0.0.1:8766` only (HTTP /stt + /tts). Port 8765 stays with the Hugging Face realtime panel (`ws://127.0.0.1:8765/v1/realtime`) — the two servers must never share a port. No audio ever leaves your machine. Run `apps/desktop/scripts/setup-wsl2-sandbox.ps1` as Administrator to set up the WSL2 host, then start the voice server in WSL2. The mic loop (`apps/desktop/voice-mic-loop.cjs`) feeds transcripts into `/api/voice/command` and speaks replies back; it only runs after you enable voice.
 - **Try it without a mic:** `node apps/desktop/demo-m1.cjs` runs the M1 rehearsal — one agent, one screen, plus the parallel killer demo (Outreach drafts + Research in parallel, batch approval) — with no sends, ever.
 - **Free-model guard:** jobs stay narrow, retry once, then escalate to you. No endless loops, no faked success.
 
 Full reference pack: [`docs/voice-multi-screen-reference.md`](docs/voice-multi-screen-reference.md). Audit (bugs found, live risks, what the live run needs): [`apps/desktop/AUDIT.md`](apps/desktop/AUDIT.md).
 
-> **Honest status:** the voice logic, wiring, screens, sandbox host, and tests (19/19) are in this release. The live run on a Windows PC — real mic, real WSL2 sandbox stream, real SPACE — is the final proof step, and it needs the setup above. The original app on main still works exactly as before if you don't enable voice.
+> **Honest status:** the voice logic, wiring, screens, sandbox host, and tests (48/48 in the voice + related suites run 2026-10-29, including 7 new head-click tests: voice-control, voice-wiring, voice-sandbox-mic, head-click, voice-deps-check, sandbox-voice-server, job-runner-demo, voice-protocol, knowledge-base, ollama-client) are in this release. Version: package is 0.7.0 in development (unreleased); the latest released installer is still 0.6.0 — do not call 0.7 released until the live run passes. The live run on a Windows PC — real mic, real WSL2 sandbox stream, real SPACE — is the final proof step, and it needs the setup above. The original app on main still works exactly as before if you don't enable voice. Note: `test/local-api.test.cjs` still fails headless (503, UI not built) because `site/dist` is not built in a headless VM and pnpm is not installed there — that is a pre-existing build-environment gap, not a voice regression. Run it after `pnpm --dir site run build` on Windows.
 
 ## Architecture map
 
@@ -113,7 +83,7 @@ The editable Mermaid source is [`docs/robot-orchestra-architecture.mmd`](docs/ro
 
 ### Quick start on Windows
 
-1. Download **Robot-Orchestra-Setup-0.7.0-x64.exe** (or **Robot-Orchestra-Setup-0.7.0-arm64.exe** on ARM64 Windows) from [Latest Releases](https://github.com/EdgeAgent/robot-orchestra/releases/latest), open it, follow the setup wizard, and click **Install**. On the finish page, leave **Launch Robot Orchestra** selected and click **Finish**. It installs for your Windows account without administrator rights. If a release asset is temporarily unavailable, use the [build-from-source instructions](apps/desktop/README.md#build-from-source-maintainers).
+1. Download **Robot-Orchestra-Setup-0.6.0-x64.exe** from [Latest Releases](https://github.com/EdgeAgent/robot-orchestra/releases/latest), open it, follow the setup wizard, and click **Install**. On the finish page, leave **Launch Robot Orchestra** selected and click **Finish**. It installs for your Windows account without administrator rights. If a release asset is temporarily unavailable, use the [build-from-source instructions](apps/desktop/README.md#build-from-source-maintainers).
 2. In Chrome or Edge, go to `chrome://extensions` or `edge://extensions`, enable **Developer mode**, and choose **Load unpacked**. Select the installed `resources/browser-extension` folder.
 3. For specialist delegation, connect your Hermes adapter at a `localhost` URL and use **Test connection**. Direct Ollama chat works without Hermes.
 4. Click the Robot Orchestra toolbar icon to open the browser side panel. Choose **Scan this site** if you want a bounded crawl (10/25/50 pages), review its text preview, and tick **Include this scan in my next message** only when you want to send that excerpt to the selected model. Or share one page / selected text directly.

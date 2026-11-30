@@ -1,6 +1,6 @@
 {
   "name": "robot-orchestra-desktop",
-  "version": "0.6.0",
+  "version": "2.1.0",
   "private": true,
   "description": "Windows desktop copilot for Robot Heads with a Chrome and Edge companion",
   "author": "Fayaz Ahmed",
@@ -17,7 +17,24 @@
     "test:voice-control": "node --test test/voice-control.test.cjs",
     "test:voice-wiring": "node --test test/voice-wiring.test.cjs",
     "demo:m1": "node demo-m1.cjs",
-    "test:job-runner": "node --test test/job-runner-demo.test.cjs"
+    "test:job-runner": "node --test test/job-runner-demo.test.cjs",
+    "test:voice-deps": "node --test test/voice-deps-check.test.cjs",
+    "test:voice-sandbox-mic": "node --test test/voice-sandbox-mic.test.cjs",
+    "test:voice-all": "node --test test/voice-control.test.cjs test/voice-wiring.test.cjs test/voice-sandbox-mic.test.cjs test/voice-deps-check.test.cjs test/sandbox-voice-server.test.cjs test/job-runner-demo.test.cjs test/voice-protocol.test.mjs test/head-click.test.cjs",
+    "test:head-click": "node --test test/head-click.test.cjs",
+    "test:composer": "node --test test/composer.test.cjs",
+    "test:fanout": "node --test test/fanout-runner.test.cjs",
+    "test:scores": "node --test test/scores.test.cjs",
+    "test:board": "node --test test/run-board-states.test.cjs",
+    "test:gaps": "node --test test/gap-fixes.test.cjs",
+    "test:071": "node --test test/composer.test.cjs test/fanout-runner.test.cjs test/scores.test.cjs test/run-board-states.test.cjs test/gap-fixes.test.cjs test/plugins.test.cjs test/models.test.cjs",
+    "test:plugins": "node --test test/plugins.test.cjs",
+    "test:models": "node --test test/models.test.cjs",
+    "test:stage": "node --test test/stage.test.cjs",
+    "test:plans": "node test/plans-api.test.cjs",
+    "test:bench": "node --test test/bench.test.cjs",
+    "test:jarvis-parity": "node --test test/jarvis-parity.test.cjs",
+    "test:head-level": "node --test test/head-level-feed.test.cjs"
   },
   "devDependencies": {
     "electron": "^36.5.0",
@@ -42,9 +59,37 @@
       "job-runner.cjs",
       "demo-m1.cjs",
       "sandbox-host.cjs",
-      "voice-server.cjs"
+      "voice-server.cjs",
+      "voice-server-launcher.cjs",
+      "approvals.cjs",
+      "license.cjs",
+      "scout.cjs",
+      "council.cjs",
+      "eval/tracer.cjs",
+      "eval/pricing.cjs",
+      "voice-deps-check.cjs",
+      "voice-mic-loop.cjs",
+      "composer.cjs",
+      "fanout-runner.cjs",
+      "scores.cjs",
+      "run-board.cjs",
+      "batch-runner.cjs",
+      "plugins.cjs",
+      "models.cjs",
+      "brain-graph.cjs",
+      "runs-export.cjs",
+      "planner.cjs",
+      "plan-runner.cjs",
+      "tools.cjs",
+      "stage.cjs",
+      "phone-bridge.cjs",
+      "updater.cjs"
     ],
     "extraResources": [
+      {
+        "from": "voice-server",
+        "to": "voice-server"
+      },
       {
         "from": "../../site/dist",
         "to": "site/dist"
@@ -74,7 +119,9 @@
         "nsis"
       ],
       "artifactName": "Robot-Orchestra-Setup-${version}-${arch}.${ext}",
-      "icon": "app-icon.ico"
+      "icon": "app-icon.ico",
+      "signAndEditExecutable": true,
+      "signExecutable": false
     },
     "nsis": {
       "oneClick": false,
@@ -85,13 +132,24 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "include": "installer.nsh"
-    }
+    },
+    "electronLanguages": [
+      "en-US"
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "EdgeAgent",
+        "repo": "robot-orchestra"
+      }
+    ]
   },
   "repository": {
     "type": "git",
     "url": "https://github.com/EdgeAgent/robot-orchestra"
   },
   "dependencies": {
+    "electron-updater": "^6.8.11",
     "pdfjs-dist": "^6.4.299"
   }
 }

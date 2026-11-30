@@ -54,6 +54,33 @@ try
         await WriteMessageAsync(Console.OpenStandardOutput(), new { ok, error = ok ? null : "Desktop app did not accept tab context. Is it running?" });
         return;
     }
+    // Right-click scan-to-Brain, via the desktop HTTP API on loopback.
+    // Preview never saves; confirm requires explicitConsent and the
+    // desktop re-checks for duplicates before saving anything.
+    if (type.GetString() == "browser-scan-to-brain-preview" || type.GetString() == "browser-scan-to-brain-confirm")
+    {
+        var preview = root.TryGetProperty("preview", out var p) ? p : default;
+        var endpoint = type.GetString() == "browser-scan-to-brain-preview"
+            ? "http://127.0.0.1:4178/api/knowledge/scan-page-preview"
+            : "http://127.0.0.1:4178/api/knowledge/scan-page-confirm";
+        var payload = new
+        {
+            title = preview.ValueKind == JsonValueKind.Object && preview.TryGetProperty("title", out var t) ? t.GetString() : "",
+            url = preview.ValueKind == JsonValueKind.Object && preview.TryGetProperty("url", out var u) ? u.GetString() : "",
+            text = preview.ValueKind == JsonValueKind.Object && preview.TryGetProperty("previewText", out var x) ? x.GetString() : "",
+            preview = preview.ValueKind == JsonValueKind.Object ? new
+            {
+                title = preview.TryGetProperty("title", out var t2) ? t2.GetString() : "",
+                url = preview.TryGetProperty("url", out var u2) ? u2.GetString() : "",
+                previewText = preview.TryGetProperty("previewText", out var x2) ? x2.GetString() : ""
+            } : null,
+            explicitConsent = root.TryGetProperty("explicitConsent", out var ec) && ec.ValueKind == JsonValueKind.True
+        };
+        using var response = await client.PostAsJsonAsync(endpoint, payload);
+        var body = await response.Content.ReadAsStringAsync();
+        await WriteMessageAsync(Console.OpenStandardOutput(), new { ok = response.IsSuccessStatusCode, body, error = response.IsSuccessStatusCode ? null : "Desktop app did not accept the scan-to-Brain request. Is it running?" });
+        return;
+    }
     if (type.GetString() == "copilot-task")
     {
         var context = root.TryGetProperty("context", out var c) ? c : default;

@@ -1,0 +1,48 @@
+{
+  "bench": "robot-orchestra-0.8-acceptance-bench",
+  "generatedAt": "2026-11-18T03:03:42.454Z",
+  "results": [
+    {
+      "id": "bench-01-research-12-companies",
+      "flow": "plan-run-report",
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "bench-02-gated-25-plan",
+      "flow": "decline-is-final",
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "bench-02-gated-25-plan",
+      "flow": "approve-and-run",
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "bench-03-research-draft-send",
+      "flow": "send-waits-for-its-own-approval",
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "bench-04-gated-send-flags-its-box",
+      "flow": "gated-send-flags-its-box",
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "bench-05-stage-boxes-move-only-while-working",
+      "flow": "boxes-move-only-while-working",
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "bench-06-never-step-blocks-the-plan",
+      "flow": "never-step-blocks-everything",
+      "pass": true,
+      "failures": []
+    }
+  ]
+}

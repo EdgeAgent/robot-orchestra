@@ -23,12 +23,20 @@
  *    from a local STT server (Moonshine / Faster-Whisper on loopback).
  *    Until that server runs, use the HTTP endpoints / IPC below with typed
  *    commands, or the existing Hugging Face Talk button.
- *  - It does not launch a real sandbox VM or noVNC stream. A screen's
- *    `liveViewUrl` stays null until the sandbox host sets it. An agent
- *    must not run a live browser job blind — that host step is next.
+ *  - Sandbox: when a sandbox host is injected (main.cjs on Windows, or
+ *    a test host), a voice job actually starts that agent's sandbox and
+ *    the screen gets its loopback noVNC liveViewUrl. If the host reports
+ *    failed / waiting-for-host, the screen pauses — it never runs blind.
+ *    Without an injected host (old tests, headless runs) screens behave
+ *    exactly as before, so no existing test is broken by this wiring.
  *  - It does not call Hermes / Ollama directly. It routes and records;
  *    main.cjs's existing /api/companion/chat and /api/orchestra/tasks
  *    routes stay the model path, so no new model call is invented here.
+ *  - V2: main.cjs may inject opts.onDelegate. A gate-passed job is then
+ *    handed to main's real execution path (Composer + runners); the
+ *    delegate reports back through the screen log and say(). The gate
+ *    still lives here and still runs first — delegation never
+ *    bypasses it.
  *
  * Testable without Electron: pass a fake onHeadState / onMessage and run
  * test/voice-wiring.test.cjs with node --test.
@@ -51,9 +59,12 @@ const {
   stopScreen,
   resumeScreen,
   stopAllScreens,
+  setScreenLiveView,
+  setScreenTakeover,
   listScreens,
   summaryForVoice,
 } = require("./agent-screens.cjs");
+const { createSandboxHost } = require("./sandbox-host.cjs");
 
 function createVoiceWiring(options) {
   const opts = options || {};
@@ -63,6 +74,30 @@ function createVoiceWiring(options) {
   let voiceEnabled = false;
   let pendingApproval = null; // { job, agentId, command }
   let lastTranscript = null;
+  // Sandbox host: injected by main.cjs on Windows. In tests, pass
+  // opts.sandboxHost (a createSandboxHost() instance or a fake with
+  // start/stop). When absent, no sandbox is launched.
+  const sandboxHost = opts.sandboxHost || null;
+
+  function startSandboxFor(agentId, job) {
+    if (!sandboxHost || !/^agent-\d+$/.test(String(agentId))) return null;
+    let sandbox = null;
+    try { sandbox = sandboxHost.start(agentId, job); } catch { sandbox = null; }
+    if (!sandbox) return null;
+    if (sandbox.status === "running" && sandbox.liveViewUrl) {
+      setScreenLiveView(screens, agentId, sandbox.liveViewUrl);
+      logToScreen(screens, agentId, `Sandbox live: ${sandbox.liveViewUrl}`);
+      return sandbox;
+    }
+    // Host could not produce a stream: pause, do not run blind.
+    pauseScreen(screens, agentId);
+    logToScreen(screens, agentId, `Sandbox stream not ready (${sandbox.status}); agent paused.`);
+    return sandbox;
+  }
+  function stopSandboxFor(agentId) {
+    if (!sandboxHost) return;
+    try { if (typeof sandboxHost.stop === "function") sandboxHost.stop(agentId); } catch {}
+  }
 
   function emitHead(event) {
     headState = headStateFor(event);
@@ -71,6 +106,27 @@ function createVoiceWiring(options) {
   }
   function say(text) {
     if (typeof opts.onMessage === "function") opts.onMessage(String(text || ""));
+  }
+  // V2 delegation hook: when main.cjs injects opts.onDelegate, a job
+  // that has passed the approval gate is handed to the real execution
+  // path (the Composer + runners in main.cjs) instead of only being
+  // recorded on a screen. The delegate reports progress through the
+  // screen log and say() — the same channels this module already uses.
+  // Without an injected delegate, behavior is exactly the v1 wiring.
+  function fireDelegate(agentId, agentName, job, command) {
+    if (typeof opts.onDelegate !== "function") return;
+    try {
+      const p = opts.onDelegate({
+        agentId,
+        agentName,
+        job,
+        command,
+        say,
+        log: (line) => logToScreen(screens, agentId, line),
+        head: (event) => emitHead(event),
+      });
+      if (p && typeof p.catch === "function") p.catch(() => {});
+    } catch { /* a delegate failure must never break command handling */ }
   }
   // AUDIT FIX: screen commands must resolve role names, not just numbers.
   // Before this fix, "Show Outreach" / "Stop Research" failed because
@@ -105,9 +161,11 @@ function createVoiceWiring(options) {
         const approved = pendingApproval;
         pendingApproval = null;
         const screen = createScreen(screens, approved.agentId, approved.job);
+        startSandboxFor(approved.agentId, approved.job);
         logToScreen(screens, approved.agentId, `Approved by voice: ${approved.job}`);
         emitHead("agent-working");
         say(`Approved. ${approved.agentId} is now working on: ${approved.job}`);
+        fireDelegate(approved.agentId, approved.agentId, approved.job, approved.command);
         return { ok: true, approved: true, screen: listScreens(screens).find((s) => s.id === approved.agentId), headState };
       }
       if (low === "no" || low === "cancel" || low === "stop") {
@@ -128,6 +186,16 @@ function createVoiceWiring(options) {
         say(summaryForVoice(screens));
         return { ok: true, action: "show-all", screens: listScreens(screens), headState };
       }
+      if (screenCmd.type === "takeover") {
+        const target = resolveAgentId(screenCmd.target);
+        const screen = getScreen(screens, target);
+        emitHead("speaking");
+        if (!screen) { say(`No screen for ${screenCmd.target} yet.`); return { ok: false, error: `No screen for ${screenCmd.target}.`, headState }; }
+        setScreenTakeover(screens, target);
+        logToScreen(screens, target, "Voice takeover: Kevin has control of this screen.");
+        say(`You have control of ${screen.id}. Say show, pause, or stop when you are done.`);
+        return { ok: true, action: "takeover", screen: listScreens(screens).find((s) => s.id === target), headState };
+      }
       if (screenCmd.type === "show") {
         const target = resolveAgentId(screenCmd.target);
         const screen = getScreen(screens, target);
@@ -147,12 +215,14 @@ function createVoiceWiring(options) {
       if (screenCmd.type === "stop") {
         if (screenCmd.target === "everything") {
           stopAllScreens(screens);
+          if (sandboxHost && typeof sandboxHost.stopAll === "function") { try { sandboxHost.stopAll(); } catch {} }
           emitHead("stop");
           say("All agents stopped.");
           return { ok: true, action: "stop-all", screens: listScreens(screens), headState };
         }
         const target = resolveAgentId(screenCmd.target);
         const screen = stopScreen(screens, target);
+        stopSandboxFor(target);
         emitHead("stop");
         if (!screen) return { ok: false, error: `No screen for ${screenCmd.target}.`, headState };
         say(`${screen.id} stopped.`);
@@ -180,9 +250,16 @@ function createVoiceWiring(options) {
     }
 
     const screen = createScreen(screens, routed.agentId, routed.job);
+    const sandbox = startSandboxFor(routed.agentId, routed.job);
+    if (sandbox && sandbox.status !== "running") {
+      emitHead("idle");
+      say(`${routed.agentId} paused — its sandbox stream is not ready yet.`);
+      return { ok: false, error: "Sandbox stream not ready; agent paused.", routed, screen: listScreens(screens).find((s) => s.id === screen.id), headState };
+    }
     logToScreen(screens, routed.agentId, `Voice job: ${routed.job}`);
     emitHead("agent-working");
     say(`${routed.agentId} is working on: ${routed.job}`);
+    fireDelegate(routed.agentId, routed.agentName, routed.job, command);
     return { ok: true, routed, screen: listScreens(screens).find((s) => s.id === screen.id), headState };
   }
 
@@ -194,6 +271,7 @@ function createVoiceWiring(options) {
     get headState() { return headState; },
     get voiceEnabled() { return voiceEnabled; },
     setVoiceEnabled(v) { voiceEnabled = Boolean(v); return voiceEnabled; },
+    setWakeWord(word) { config.wakeWord = String(word || config.wakeWord); return config.wakeWord; },
     get pendingApproval() { return pendingApproval; },
     get lastTranscript() { return lastTranscript; },
     listScreens: () => listScreens(screens),

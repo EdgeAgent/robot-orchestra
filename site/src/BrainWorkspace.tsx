@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { emptyBrainState, type BrainState } from "./brain-types";
+import { BrainGraph } from "./BrainGraph";
 
 type Props = {
   model: string;
@@ -255,6 +256,7 @@ export function BrainWorkspace({
         <div className="knowledge-documents">{knowledge.map((doc) => <article key={doc.id}><span className="knowledge-file-icon">{doc.kind.toUpperCase().slice(0, 4)}</span><div><b>{doc.name}</b><small>{doc.characters.toLocaleString()} characters · added {localTime(doc.importedAt)}</small></div><button className="knowledge-remove" onClick={() => void removeKnowledge(doc.id)} aria-label={`Remove ${doc.name}`}>Remove</button></article>)}{!knowledge.length && <div className="brain-empty"><b>No documents yet</b><small>Add PDFs, Word files, spreadsheets or text documents to build a searchable local business library.</small></div>}</div>
       </section>
 
+      <BrainGraph stamp={knowledge.length} />
       <div className="brain-layout">
         <div className="brain-primary-column">
           <article className="brain-panel brain-next-panel">

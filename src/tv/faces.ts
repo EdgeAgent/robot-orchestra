@@ -23,6 +23,20 @@ export interface FaceParams {
   /* thinking turns to one side, then the other */
   side: number;
   seed: number;
+  /**
+   * The real audio level, 0..1, when a live feed is wired in: the mic
+   * level while listening, the TTS output level while speaking (the
+   * head's one level feed — see RobotHead's `level` prop). Undefined
+   * means no feed: the listening equaliser and the speaking mouth fall
+   * back to their synthetic animation, exactly as before.
+   */
+  level?: number;
+}
+
+/** Clamp a wired-in level to 0..1; anything not a finite number reads as silence. */
+export function clampLevel(level: number | undefined): number {
+  const v = Number(level);
+  return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0;
 }
 
 export interface Grid {
@@ -123,22 +137,30 @@ export const FACES: Record<RobotHeadState, (g: Grid, f: FaceParams) => void> = {
 
   listening(g, f) {
     eyes(g, f, 4, 1, -1);
-    /* an equaliser, bottom-anchored, louder in the middle */
+    /* an equaliser, bottom-anchored, louder in the middle. With a real
+       mic level wired in, the bars ARE the mic: height follows the
+       level (centre-weighted), near-silence drops them to the floor. */
+    const live = typeof f.level === "number" ? clampLevel(f.level) : null;
     for (let i = 0; i < 12; i++) {
       const centre = 1 - Math.abs(i - 5.5) / 7;
-      const level = noise(f.time * 7 + i * 1.9 + f.seed * 10) * centre;
-      const h = Math.max(1, Math.round(level * 4));
+      const level = live !== null ? live * centre : noise(f.time * 7 + i * 1.9 + f.seed * 10) * centre;
+      const h = live !== null
+        ? (live > 0.04 ? Math.max(1, Math.round(level * 4)) : 0)
+        : Math.max(1, Math.round(level * 4));
       for (let k = 0; k < h; k++) put(g, 5 + i, 12 - k, 0.75 - k * 0.12);
     }
   },
 
   speaking(g, f) {
     eyes(g, f, 4, 1, -1);
-    /* a mouth that opens and closes with the words */
+    /* a mouth that opens and closes with the words. With a real TTS
+       level wired in, openness follows the voice itself — the same
+       1..3-row mouth, driven by amplitude instead of the envelope. */
+    const live = typeof f.level === "number" ? clampLevel(f.level) : null;
     const env = Math.max(0, Math.sin(f.time * 2.1) * 0.5 + Math.sin(f.time * 3.7 + 1) * 0.5);
     for (let i = 0; i < 8; i++) {
       const centre = 1 - Math.abs(i - 3.5) / 5;
-      const a = noise(f.time * 11 + i * 0.9) * centre * (0.35 + env);
+      const a = live !== null ? live * centre : noise(f.time * 11 + i * 0.9) * centre * (0.35 + env);
       const h = a > 0.55 ? 3 : a > 0.28 ? 2 : 1;
       const top = h === 3 ? 10 : 11;
       const rows = h === 3 ? 3 : h === 2 ? 2 : 1;
